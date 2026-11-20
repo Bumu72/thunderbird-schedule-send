@@ -1,0 +1,24 @@
+const { chromium } = require('playwright');
+const assert = require('assert');
+const path = require('path');
+const fs = require('fs');
+const ADDON = path.resolve(__dirname, '..', '..');
+const OUT = path.join(process.env.TEST_HOME || '/var/tmp/schedule-send-tests', 'runs', 'screenshots');
+fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ deviceScaleFactor: 2, viewport: { width: 600, height: 330 } });
+  const p = await ctx.newPage();
+  await p.addInitScript(`window.__store={settings:{dateFormat:"dd.mm.yyyy",timeFormat:"24h"}};window.messenger={storage:{local:{get:async k=>({settings:window.__store.settings}),set:async o=>{Object.assign(window.__store,o)}}}};`);
+  await p.goto('file://' + path.join(ADDON, 'options', 'options.html'));
+  await p.waitForTimeout(200);
+  assert.ok(await p.isChecked('input[value="local"]'), 'defaults to Thunderbird');
+  await p.check('input[value="server"]');
+  await p.waitForTimeout(200);
+  const store = await p.evaluate(() => window.__store.settings);
+  console.log('saved:', JSON.stringify(store), '|', await p.textContent('#saved'));
+  assert.deepStrictEqual(store, { dateFormat: 'dd.mm.yyyy', timeFormat: '24h', sender: 'server' });
+  await p.screenshot({ path: path.join(OUT, 'options.png') });
+  console.log('options checks passed');
+  await b.close();
+})().catch(e => { console.error(e); process.exit(1); });

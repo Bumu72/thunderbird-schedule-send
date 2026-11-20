@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Schedule Send options</title>
+    <link rel="stylesheet" href="options.css" />
+    <script src="options.js" defer></script>
+  </head>
+  <body>
+    <fieldset>
+      <legend>Who sends your scheduled emails?</legend>
+      <label class="choice">
+        <input type="radio" name="sender" value="local" />
+        <span>
+          <strong>Thunderbird on this computer</strong>
+          <span class="muted">Thunderbird has to be running at the send time. If it isn't, the email goes out about a minute after Thunderbird starts again.</span>
+        </span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="sender" value="server" />
+        <span>
+          <strong>My server</strong>
+          <span class="muted">Emails go out even when this computer is off. Needs the Schedule Send server script running on your server (see the add-on's README).</span>
+        </span>
+      </label>
+    </fieldset>
+    <p class="muted">This applies to emails you schedule from now on. To move an email that's already scheduled, open it from Drafts › Scheduled and click Schedule again.</p>
+    <p class="saved" id="saved" role="status"></p>
+  </body>
+</html>

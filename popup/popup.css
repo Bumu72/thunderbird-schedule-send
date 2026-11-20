@@ -1,0 +1,545 @@
+/* Styled to sit comfortably next to Thunderbird's own menus and panels. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #18181b;
+  --muted: #52525b;
+  --border: #d4d4d8;
+  --hover: rgba(24, 24, 27, 0.07);
+  --active: rgba(24, 24, 27, 0.12);
+  --accent: #0b4cb4;
+  --accent-hover: #0a3f96;
+  --accent-text: #ffffff;
+  --focus: #0b4cb4;
+  --field-bg: #ffffff;
+  --danger: #b91c1c;
+  --note-bg: rgba(11, 76, 180, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #27272a;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #52525b;
+    --hover: rgba(244, 244, 245, 0.08);
+    --active: rgba(244, 244, 245, 0.14);
+    /* Same as Thunderbird's dark buttons: white text on a mid blue. */
+    --accent: #1f6fd6;
+    --accent-hover: #2b7de6;
+    --accent-text: #ffffff;
+    --focus: #58a6ff;
+    --field-bg: #18181b;
+    --danger: #f87171;
+    --note-bg: rgba(88, 166, 255, 0.12);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  width: 312px;
+  padding: 6px;
+  font: menu;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Menu rows */
+.menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-align: start;
+  cursor: default;
+}
+
+.item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.item:active:not(:disabled),
+.item[aria-expanded="true"] {
+  background: var(--active);
+}
+
+.item:disabled {
+  opacity: 0.5;
+}
+
+.item-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.item-date {
+  margin-inline-start: 6px;
+  color: var(--muted);
+}
+
+.item-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Calendar tile icons with the day number */
+.tile {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.tile-frame {
+  fill: color-mix(in srgb, currentColor 12%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.1;
+}
+
+.tile-line,
+.tile-dots {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.tile-dots {
+  stroke-width: 1.8;
+}
+
+.tile-num {
+  fill: currentColor;
+  font-size: 7.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.chevron,
+.field-icon,
+.cal-nav svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chevron {
+  color: var(--muted);
+  transition: transform 120ms ease;
+}
+
+.item[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+/* Date & time picker */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 2px;
+  padding: 10px 8px 8px;
+  border-top: 1px solid var(--border);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.field-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 6px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--field-bg);
+  text-align: start;
+}
+
+.field-box[aria-expanded="true"],
+.time-box:focus-within {
+  border-color: var(--accent);
+}
+
+.field-box .field-icon {
+  color: var(--muted);
+}
+
+.field-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-box input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-box input[aria-invalid="true"] {
+  color: var(--danger);
+}
+
+.field-toggle {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Calendar */
+.calendar {
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.cal-title {
+  font-weight: 600;
+}
+
+.cal-nav {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.cal-nav:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.cal-nav:disabled {
+  opacity: 0.35;
+}
+
+.cal-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.cal-grid th {
+  padding: 2px 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cal-grid td {
+  padding: 1px;
+  text-align: center;
+}
+
+.cal-day {
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-day:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.cal-day.outside {
+  color: var(--muted);
+}
+
+.cal-day.today {
+  border-color: var(--accent);
+}
+
+.cal-day[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.cal-day:disabled {
+  opacity: 0.3;
+}
+
+/* Time list */
+.time-list {
+  position: relative;
+  max-height: 172px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.time-list li {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.time-list li:hover,
+.time-list li.active {
+  background: var(--hover);
+}
+
+.time-list li[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Randomize + hint + submit */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.check input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hint.error {
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.primary {
+  min-height: 28px;
+  padding: 4px 14px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.primary:disabled {
+  opacity: 0.55;
+}
+
+/* Messages */
+.note,
+.status {
+  margin: 2px 2px 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.note {
+  background: var(--note-bg);
+}
+
+.status {
+  margin: 6px 2px 2px;
+  background: var(--hover);
+}
+
+.status.error {
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+/* Settings (inside "Pick date & time", opposite the Schedule button) */
+.settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.settings-toggle:hover,
+.settings-toggle[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.settings-toggle svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.settings {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.settings fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.format-group + .format-group {
+  margin-top: 8px;
+}
+
+.settings legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.format-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
+}
+
+.format-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.format-options label:hover {
+  background: var(--hover);
+}
+
+.format-options .wide {
+  grid-column: 1 / -1;
+}
+
+.format-options input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Tooltips (shown after a short hover or keyboard focus) */
+.tip {
+  position: fixed;
+  z-index: 10;
+  max-width: 276px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+.tip strong {
+  font-weight: 600;
+}

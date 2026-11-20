@@ -1,0 +1,42 @@
+protocols = imap
+listen = 127.0.0.1
+base_dir = @DV@/run
+state_dir = @DV@/run/state
+log_path = @DV@/dovecot.log
+ssl = no
+disable_plaintext_auth = no
+auth_mechanisms = plain login
+mail_location = maildir:@DV@/mail/%u
+first_valid_uid = @UID@
+passdb {
+  driver = passwd-file
+  args = scheme=PLAIN username_format=%u @DV@/users
+}
+userdb {
+  driver = static
+  args = uid=@UID@ gid=@GID@ home=@DV@/mail/%u
+}
+service imap-login {
+  inet_listener imap {
+    port = 1143
+  }
+  inet_listener imaps {
+    port = 0
+  }
+}
+namespace inbox {
+  inbox = yes
+  separator = /
+  mailbox Drafts {
+    special_use = \Drafts
+    auto = subscribe
+  }
+  mailbox Sent {
+    special_use = \Sent
+    auto = subscribe
+  }
+  mailbox Trash {
+    special_use = \Trash
+    auto = subscribe
+  }
+}

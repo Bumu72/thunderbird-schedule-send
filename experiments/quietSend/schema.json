@@ -1,0 +1,74 @@
+[
+  {
+    "namespace": "quietSend",
+    "description": "Sends a scheduled email without opening a compose window, the way Thunderbird sends the emails in its Outbox.",
+    "functions": [
+      {
+        "name": "checkIdentity",
+        "type": "function",
+        "async": true,
+        "description": "Whether this identity exists, and its OpenPGP / S/MIME settings, so the add-on knows when an email must go through a compose window to be signed or encrypted. Resolves with { found, endToEnd, signMail, encryptionPolicy, autoEncrypt, attachPgpKey }.",
+        "parameters": [
+          {
+            "name": "identityId",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "send",
+        "type": "function",
+        "async": true,
+        "description": "Sends a complete email through the identity's outgoing server and files a copy in Sent. When Thunderbird is offline it goes into the Outbox instead. Resolves with the mode used, \"sendNow\" or \"sendLater\"; rejects with Thunderbird's error.",
+        "parameters": [
+          {
+            "name": "message",
+            "type": "string",
+            "description": "The email as sent (RFC 5322, CRLF line ends), one character per byte. A Bcc header is left out of what is delivered and kept in the Sent copy."
+          },
+          {
+            "name": "details",
+            "type": "object",
+            "properties": {
+              "identityId": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string",
+                "optional": true
+              },
+              "cc": {
+                "type": "string",
+                "optional": true
+              },
+              "bcc": {
+                "type": "string",
+                "optional": true
+              },
+              "fcc": {
+                "type": "string",
+                "optional": true,
+                "description": "Folder URI for the Sent copy, as saved in the draft. Empty: the identity's own setting."
+              },
+              "messageId": {
+                "type": "string"
+              },
+              "requestDSN": {
+                "type": "boolean",
+                "optional": true
+              },
+              "draftInfo": {
+                "type": "string",
+                "optional": true,
+                "description": "The draft's X-Mozilla-Draft-Info, kept for the Outbox so receipts and delivery status requests survive."
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

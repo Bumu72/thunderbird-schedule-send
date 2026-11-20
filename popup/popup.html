@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Schedule</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="../shared/time.js" defer></script>
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <p class="note" id="current-note" hidden></p>
+
+    <div class="menu" role="menu" aria-label="Schedule sending">
+      <button class="item" id="opt-today" role="menuitem" type="button">
+        <svg class="tile" viewBox="0 0 20 20" aria-hidden="true">
+          <rect class="tile-frame" x="2.5" y="3.5" width="15" height="14" rx="2.5" />
+          <path class="tile-line" d="M2.5 7.5h15M6.5 2v3M13.5 2v3" />
+          <text class="tile-num" id="tile-today" x="10" y="15.25"></text>
+        </svg>
+        <span class="item-label"><span id="label-today">Today</span><span class="item-date" id="date-today"></span></span>
+        <span class="item-time" id="time-today"></span>
+      </button>
+
+      <button class="item" id="opt-tomorrow" role="menuitem" type="button">
+        <svg class="tile" viewBox="0 0 20 20" aria-hidden="true">
+          <rect class="tile-frame" x="2.5" y="3.5" width="15" height="14" rx="2.5" />
+          <path class="tile-line" d="M2.5 7.5h15M6.5 2v3M13.5 2v3" />
+          <text class="tile-num" id="tile-tomorrow" x="10" y="15.25"></text>
+        </svg>
+        <span class="item-label">Tomorrow<span class="item-date" id="date-tomorrow"></span></span>
+        <span class="item-time" id="time-tomorrow"></span>
+      </button>
+
+      <button class="item" id="opt-pick" role="menuitem" type="button" aria-expanded="false" aria-controls="picker">
+        <svg class="tile" viewBox="0 0 20 20" aria-hidden="true">
+          <rect class="tile-frame" x="2.5" y="3.5" width="15" height="14" rx="2.5" />
+          <path class="tile-line" d="M2.5 7.5h15M6.5 2v3M13.5 2v3" />
+          <path class="tile-dots" d="M6.5 10.75h.01M10 10.75h.01M13.5 10.75h.01M6.5 14h.01M10 14h.01" />
+        </svg>
+        <span class="item-label">Pick date &amp; time</span>
+        <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
+      </button>
+    </div>
+
+    <form class="picker" id="picker" hidden novalidate>
+      <div class="fields">
+        <div class="field">
+          <span class="field-label" id="date-label">Date</span>
+          <button
+            type="button"
+            class="field-box"
+            id="date-button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="calendar"
+            aria-labelledby="date-label date-text"
+          >
+            <span class="field-value" id="date-text"></span>
+            <svg class="field-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="11" rx="1.5" />
+              <path d="M2 6.5h12M5 1.75v2.5M11 1.75v2.5" />
+            </svg>
+          </button>
+        </div>
+        <div class="field">
+          <label class="field-label" for="time-input">Time</label>
+          <div class="field-box time-box" id="time-box">
+            <input
+              id="time-input"
+              class="field-value"
+              type="text"
+              role="combobox"
+              aria-expanded="false"
+              aria-controls="time-list"
+              aria-autocomplete="none"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="field-toggle" id="time-toggle" tabindex="-1" aria-label="Show times">
+              <svg class="field-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 4.75V8.25h2.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="calendar" id="calendar" role="dialog" aria-label="Choose a date" hidden>
+        <div class="cal-head">
+          <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4L6 8l4 4" /></svg>
+          </button>
+          <span class="cal-title" id="cal-title" aria-live="polite"></span>
+          <button type="button" class="cal-nav" id="cal-next" aria-label="Next month">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
+          </button>
+        </div>
+        <table class="cal-grid" role="grid" aria-labelledby="cal-title">
+          <thead>
+            <tr id="cal-weekdays"></tr>
+          </thead>
+          <tbody id="cal-body"></tbody>
+        </table>
+      </div>
+
+      <ul class="time-list" id="time-list" role="listbox" aria-label="Times" hidden></ul>
+
+      <label class="check">
+        <input type="checkbox" id="pick-random" checked />
+        <span>Randomize by up to 30 min so it looks hand-sent</span>
+      </label>
+      <p class="hint" id="pick-hint"></p>
+      <div class="actions">
+        <button type="button" class="settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="11" rx="1.5" />
+            <path d="M2 6.5h12M5 1.75v2.5M11 1.75v2.5M5 9.5h1.5M9.5 9.5H11M5 12h1.5" />
+          </svg>
+          Format
+        </button>
+        <button type="submit" class="primary" id="pick-submit">Schedule</button>
+      </div>
+
+      <section class="settings" id="settings" hidden>
+        <fieldset class="format-group">
+          <legend>Date:</legend>
+          <div class="format-options" id="format-options"></div>
+        </fieldset>
+        <fieldset class="format-group">
+          <legend>Time:</legend>
+          <div class="format-options" id="time-format-options"></div>
+        </fieldset>
+      </section>
+    </form>
+
+    <p class="status" id="status" role="status" hidden></p>
+
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+  </body>
+</html>
