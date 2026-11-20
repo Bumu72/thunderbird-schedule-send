@@ -40,7 +40,12 @@ You can change the defaults (see [Change the defaults](#change-the-defaults)).
 (`Fri 20 Nov`, `Fri, Nov 20`, `Fri 20.11.2026`, `Fri 20/11/2026`,
 `Fri 11/20/2026`, `Fri 2026-11-20`) and times (24-hour or AM/PM) are shown.
 
-Requires **Thunderbird 140 or newer** (tested on 140 ESR).
+Requires **Thunderbird 140 to 162** (tested on 140 ESR and 160). Add-ons with
+a privileged part must name the newest Thunderbird they allow, so each new
+Thunderbird version needs a small update of the add-on that raises that number
+(`strict_max_version` in `manifest.json`). If Thunderbird says the add-on is
+incompatible after an update, check the [Releases page](../../releases) for a
+newer version.
 
 ### Install
 

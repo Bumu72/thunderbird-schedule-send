@@ -13,7 +13,13 @@ This makes `dist/schedule-send-<version>.xpi`, a plain zip with
 `manifest.json` at the root. Install it with **Add-ons and Themes → ⚙ →
 Install Add-on From File…**. Thunderbird doesn't require add-ons to be signed.
 
-For updates, bump `"version"` in `manifest.json` and rebuild. Keep the add-on
+For updates, bump `"version"` in `manifest.json` and rebuild.
+
+Because of the Experiment API, addons.thunderbird.net requires a
+`strict_max_version`, and it doesn't accept `*`. Use the highest `NNN.*` entry
+in the Thunderbird list on
+[the site's app versions page](https://addons.thunderbird.net/en-US/thunderbird/pages/appversions/).
+When a newer Thunderbird comes out, raise it and release a new version. Keep the add-on
 ID (`browser_specific_settings.gecko.id`) the same, so a new version installs
 over the old one. If you publish your own fork, give it a new ID.
 
