@@ -176,7 +176,7 @@ shared/outgoing.js turns a scheduled draft into the email that's sent (date, Bcc
 experiments/       the privileged part that sends without opening a window
 popup/             the Schedule popup
 options/           the Options page (who sends: Thunderbird or your server)
-icons/             toolbar clock icons (light/dark) and add-on icons
+icons/             toolbar clock icons (light/dark) and add-on icons (addon.svg is the source of the PNGs)
 server/            the server sender script, an example config and its setup guide
 tests/             automated tests (see tests/README.md)
 build.sh           builds dist/schedule-send-<version>.xpi
