@@ -2,9 +2,10 @@
 
 Drives Thunderbird through Marionette (opening a scheduled email exactly like a
 double-click) and the add-on through a test-only RPC channel, with a local SMTP
-server capturing what is actually sent. Due emails are sent without opening a
-window; the tests check that no window opens and that what arrives (and the
-copy in Sent) matches what Thunderbird's compose window would have sent.
+server capturing what is actually sent. A due email is sent from a compose
+window that the add-on opens minimized; the tests check that window (one per
+email, minimized, closed after sending, shown again when sending fails) and
+what arrives, including the copy in Sent.
 """
 import asyncio
 import base64
@@ -289,6 +290,28 @@ def main():
             closed = {r["id"] for r in records if r["when"] == "close" and r["subject"] == subject}
             return len(closed) + open_now.count(subject)
 
+        def send_window(subject):
+            """How sending this email used compose windows: (windows with this subject so far, including
+            the one it was written in; whether one of them was minimized; how many are still open)."""
+            m.switch(main_window)
+            records = m.js("return window.__composeStates;")
+            ids = {r["id"] for r in records if r["subject"] == subject}
+            minimized = any(r["state"] == "minimized" for r in records if r["id"] in ids)
+            open_now = m.js("""
+              return [...Services.wm.getEnumerator("msgcompose")].map(w => w.document.getElementById("msgSubject").value);
+            """)
+            return compose_windows(subject), minimized, open_now.count(subject)
+
+        def window_state(subject):
+            """windowState of the open compose window with this subject (3 = normal, 2 = minimized), or None."""
+            m.switch(main_window)
+            return m.js("""
+              for (const w of Services.wm.getEnumerator("msgcompose")) {
+                if (w.document.getElementById("msgSubject").value === arguments[0]) return w.windowState;
+              }
+              return null;
+            """, [subject])
+
         ids = wait_until(lambda: rpc("identities"), 30)
         if os.environ.get("POPUPONLY"):
             r = rpc("popupSmoke")
@@ -445,8 +468,8 @@ def main():
         print("\nWaiting for S1 and S5 to go out on schedule…", flush=True)
         check("S1 sent on time", wait_until(lambda: len(mails_with("S1 basic")) == 1, 90), [m["subject"] for m in sent_mail])
         check("S1 removed from Scheduled", wait_until(lambda: "S1 basic" not in subjects(scheduled_folder(rpc("folders"))), 15))
-        check("S1 was sent without opening a window (only the one it was written in)", compose_windows("S1 basic") == 1,
-              compose_windows("S1 basic"))
+        check("S1 was sent from one compose window, opened minimized and closed afterwards",
+              wait_until(lambda: send_window("S1 basic") == (2, True, 0), 15), send_window("S1 basic"))
         s1 = mails_with("S1 basic")[0]
         sent_at = email.utils.parsedate_to_datetime(s1["msg"]["date"]).timestamp()
         check("S1 has a fresh Date: the time it was sent", abs(sent_at - s1["at"]) < 60, (s1["msg"]["date"], s1["at"]))
@@ -472,7 +495,8 @@ def main():
         check("S12 sent once", wait_until(lambda: len(mails_with("S12 rich")) == 1, 60), [m["subject"] for m in sent_mail])
         s12 = mails_with("S12 rich")[0]
         msg = s12["msg"]
-        check("S12 sent without opening a window", compose_windows("S12 rich") == 1, compose_windows("S12 rich"))
+        check("S12 sent from one minimized compose window, closed afterwards",
+              wait_until(lambda: send_window("S12 rich") == (2, True, 0), 15), send_window("S12 rich"))
         check("S12 sent from the identity it was scheduled with", s12["mail_from"] == "second@example.com" and "second@example.com" in msg["from"],
               (s12["mail_from"], msg["from"]))
         check("S12 delivered to the Bcc address", sorted(s12["rcpt"]) == ["jo-boss@example.org", "jo@example.org"], s12["rcpt"])
@@ -495,15 +519,27 @@ def main():
         check("S13 is plain text only, like Thunderbird sends an unformatted email", structure(msg) == "text/plain" and
               msg.get_param("format") == "flowed", (structure(msg), msg["content-type"]))
         check("S13 says undisclosed-recipients", "undisclosed-recipients" in str(msg["to"]), msg["to"])
-        check("S13 sent without opening a window", compose_windows("S13 plain") == 1)
+        check("S13 sent from one minimized compose window, closed afterwards",
+              wait_until(lambda: send_window("S13 plain") == (2, True, 0), 15), send_window("S13 plain"))
+
+        print("\nS16 the email's own send settings survive: Send Format 'HTML only' and High priority", flush=True)
+        t = rpc("newCompose", {"to": ["max@example.org"], "subject": "S16 settings", "body": "<p>Only <b>HTML</b>, please</p>",
+                               "deliveryFormat": "html", "priority": "high"})
+        rpc("schedule", t["tabId"], now() + 10000)
+        check("S16 sent once", wait_until(lambda: len(mails_with("S16 settings")) == 1, 60), [m["subject"] for m in sent_mail])
+        if mails_with("S16 settings"):
+            msg = mails_with("S16 settings")[0]["msg"]
+            check("S16 keeps its Send Format: HTML only, no plain text version", structure(msg) == "text/html", structure(msg))
+            check("S16 keeps its priority", str(msg.get("X-Priority", "")).startswith("2"), msg.get("X-Priority"))
 
         # ------------------------------------------------------------ S10 sending takes long
-        print("\nS10 sending takes a while -> still no window", flush=True)
+        print("\nS10 sending takes a while -> the window is shown after 20 s (Thunderbird may be asking something), closed once sent", flush=True)
         t = rpc("newCompose", {"to": ["gina@example.org"], "subject": "S10 slow", "body": "<p>S10</p>"})
         rpc("schedule", t["tabId"], now() + 20000)
         check("S10 sent in the end", wait_until(lambda: len(mails_with("S10 slow")) == 1, 150), [m["subject"] for m in sent_mail])
         check("S10 removed from Scheduled", wait_until(lambda: "S10 slow" not in subjects(scheduled_folder(rpc("folders"))), 15))
-        check("S10 sent without opening a window", compose_windows("S10 slow") == 1, compose_windows("S10 slow"))
+        check("S10 sent from one compose window, opened minimized and closed afterwards",
+              wait_until(lambda: send_window("S10 slow") == (2, True, 0), 15), send_window("S10 slow"))
 
         # ------------------------------------------------------------ S11 send fails -> email kept, error shown
         print("\nS11 sending fails -> the email stays in Scheduled and Thunderbird's error is shown", flush=True)
@@ -512,8 +548,10 @@ def main():
         rpc("schedule", t["tabId"], now() + 15000)
         check("S11 marked as not sent", wait_until(lambda: (entry_for("S11 fails") or {}).get("status") == "failed", 150), entry_for("S11 fails"))
         error = (entry_for("S11 fails") or {}).get("error", "")
-        check("S11 keeps Thunderbird's reason for the notification", "Outgoing server (SMTP)" in error, error)
-        check("S11 opened no window", compose_windows("S11 fails") == 1, compose_windows("S11 fails"))
+        check("S11 keeps a reason for the notification", bool(error), error)
+        check("S11's compose window stays open and is shown again, so you see Thunderbird's error and can send by hand",
+              wait_until(lambda: compose_windows("S11 fails") == 2 and window_state("S11 fails") == 3, 15),
+              (compose_windows("S11 fails"), window_state("S11 fails")))
         check("S11 is still in Scheduled", "S11 fails" in subjects(scheduled_folder(rpc("folders"))))
         check("S11 was not sent", not mails_with("S11 fails"))
 
@@ -577,7 +615,7 @@ def main():
                   s15["msg"].keys())
 
         # ------------------------------------------------------------ S14 OpenPGP set up
-        print("\nS14 an identity with OpenPGP set up: no window unless the email gets signed", flush=True)
+        print("\nS14 an identity with OpenPGP set up: Thunderbird's compose window decides about signing", flush=True)
         pgp = next(i["id"] for i in ids if i["email"] == "pgp@example.com")
         t = rpc("newCompose", {"to": ["max@example.org"], "subject": "S14 not signed", "body": "<p>S14</p>", "identityId": pgp})
         rpc("schedule", t["tabId"], now() + 10000)
@@ -586,11 +624,12 @@ def main():
         m.js("""MailServices.accounts.allIdentities.find(i => i.email === "pgp@example.com")
                   .setUnicharAttribute("openpgp_key_id", "0123456789ABCDEF"); return true;""")
         check("S14 not signed: sent", wait_until(lambda: len(mails_with("S14 not signed")) == 1, 60))
-        check("S14 not signed: no window", compose_windows("S14 not signed") == 1, compose_windows("S14 not signed"))
+        check("S14 not signed: sent from one minimized compose window, closed afterwards",
+              wait_until(lambda: send_window("S14 not signed") == (2, True, 0), 15), send_window("S14 not signed"))
 
         icon_check(m, main_window, rpc)
 
-        # Last, as the made-up key can't really sign: the email goes to a compose window.
+        # Last, as the made-up key can't really sign: the compose window tries to.
         m.switch(main_window)
         m.js("""MailServices.accounts.allIdentities.find(i => i.email === "pgp@example.com").setUnicharAttribute("openpgp_key_id", ""); return true;""")
         t = rpc("newCompose", {"to": ["max@example.org"], "subject": "S14 signed", "body": "<p>S14</p>", "identityId": pgp})
@@ -598,7 +637,7 @@ def main():
         m.switch(main_window)
         m.js("""const i = MailServices.accounts.allIdentities.find(i => i.email === "pgp@example.com");
                 i.setUnicharAttribute("openpgp_key_id", "0123456789ABCDEF"); i.signMail = true; return true;""")
-        check("S14 signed by default: sent from a compose window, which signs it", wait_until(lambda: compose_windows("S14 signed") == 2, 60),
+        check("S14 signed by default: left to its compose window, which does the signing", wait_until(lambda: compose_windows("S14 signed") == 2, 60),
               compose_windows("S14 signed"))
     finally:
         print(f"\n{len(passed)} passed, {len(failed)} failed", flush=True)

@@ -13,15 +13,21 @@ This makes `dist/schedule-send-<version>.xpi`, a plain zip with
 `manifest.json` at the root. Install it with **Add-ons and Themes → ⚙ →
 Install Add-on From File…**. Thunderbird doesn't require add-ons to be signed.
 
-For updates, bump `"version"` in `manifest.json` and rebuild.
-
-Because of the Experiment API, addons.thunderbird.net requires a
-`strict_max_version`, and it doesn't accept `*`. Use the highest `NNN.*` entry
-in the Thunderbird list on
-[the site's app versions page](https://addons.thunderbird.net/en-US/thunderbird/pages/appversions/).
-When a newer Thunderbird comes out, raise it and release a new version. Keep the add-on
+For updates, bump `"version"` in `manifest.json` and rebuild. Keep the add-on
 ID (`browser_specific_settings.gecko.id`) the same, so a new version installs
 over the old one. If you publish your own fork, give it a new ID.
+
+The add-on uses only Thunderbird's built-in WebExtension APIs, no Experiment
+APIs, so `manifest.json` sets only a `strict_min_version`: new Thunderbird
+versions don't need a new release of the add-on.
+
+Before uploading to addons.thunderbird.net, run Thunderbird's own review
+linter on the built file (needs Node.js 24.11 or newer); it should report no
+issues:
+
+```bash
+npx @thunderbirdops/webext-linter dist/schedule-send-<version>.xpi
+```
 
 The server script runs without installation:
 
@@ -48,14 +54,13 @@ server; `tests/setup.sh` prepares it once.
 2. The draft's `Date` header is set to the send time, so the folder's Date
    column shows when each email goes out.
 3. **Thunderbird mode:** the add-on keeps the schedule in `storage` and uses
-   `alarms`. When an email is due, `shared/outgoing.js` turns the draft into
-   the email the compose window would have sent (fresh Date and Message-ID,
-   draft-only headers removed, Send Format, receipts). The Experiment API in
-   `experiments/quietSend/` then hands it to Thunderbird's own sender
-   (`nsIMsgSend.sendMessageFile`, as the Outbox does), which delivers it over
-   SMTP and files the copy in Sent. Signed or encrypted emails, FileLink and
-   newsgroup posts still go through a minimized compose window
-   (`compose.sendMessage`), because only it can prepare them.
+   `alarms`. When an email is due, it opens the scheduled copy in a compose
+   window (`compose.beginNew`, with the identity chosen when scheduling),
+   minimizes it and sends it with `compose.sendMessage`. Thunderbird itself
+   then does everything a send involves: a fresh Date and Message-ID, Send
+   Format, Bcc, receipts, signing and encryption, the copy in Sent, or the
+   Outbox when offline. If sending hasn't finished after 20 seconds
+   (Thunderbird may be asking something) or fails, the window is shown again.
 4. **Server mode:** the add-on writes an `X-Schedule-Send-At` header (UTC, ISO
    8601) into the draft and leaves the sending to the server script. While the
    email is open for editing, it's moved out of Scheduled, so the server can't
@@ -78,11 +83,28 @@ server; `tests/setup.sh` prepares it once.
 - **`compose.sendMessage` can resolve without a `headerMessageId` when SMTP
   fails.** Treat that as "not sent".
 - **Add-ons can only send through a compose window, and Thunderbird brings it
-  to the front.** Minimizing it works in headless tests but not on a real
-  desktop. That's why 1.6.0 uses an Experiment API.
-- **The background page can be suspended mid-send.** The experiment keeps it
-  awake until the send reports back (`background-script-idle-waituntil`).
-  Otherwise an email can stay marked "sending".
+  to the front.** The add-on minimizes it the moment it opens
+  (`windows.onCreated`) and again once `compose.beginNew` resolves. That works
+  in headless tests, but on a real desktop the window can still flash up.
+  Versions 1.6.x avoided the window with an Experiment API (`quietSend`, which
+  called `nsIMsgSend.sendMessageFile` the way the Outbox does). 1.7.0 removed
+  it: addons.thunderbird.net no longer accepts new Experiment APIs, and an
+  Experiment gets full, unrestricted access to Thunderbird.
+- **`compose.beginNew(messageId)` opens the message as a new one** (its type
+  is `"new"`, not `"draft"`) **and uses the default identity** unless
+  `details.identityId` is given. Pass the identity when opening: switching it
+  afterwards also swaps the signature, Cc/Bcc, receipt and DSN defaults.
+- **Opened as a new message, an email loses its own send settings**: the read
+  receipt, delivery status notification and vCard go back to the identity's
+  defaults. The add-on reads them, with the Send Format and priority, from the
+  email's `X-Mozilla-Draft-Info` and `X-Priority` headers and passes them to
+  `compose.beginNew`.
+- **When SMTP fails, `compose.sendMessage` reports only a generic error**
+  ("Message operation failed"). Thunderbird's own explanation is shown in the
+  compose window, which is why that window is shown again on failure.
+- **The background page can be suspended mid-send.** `compose.onAfterSend`
+  wakes it up again, and the email is found by the compose tab it was sent
+  from (`composeTabId`), so it isn't left marked "sending".
 
 ## How the server script stays safe
 

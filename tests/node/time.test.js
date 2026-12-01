@@ -38,6 +38,13 @@ for (const r of [0, 0.9999]) { const t = T.picked('2026-12-03', '09:00', true, r
 check('picked invalid', T.picked('', '10:00', true) === null);
 // Formatting
 check('toDateInput', T.toDateInput(at(9, 0, 5)) === '2026-11-05');
+// Email Date header (written into scheduled drafts)
+{
+  const ms = +at(10, 17) + 42 * 1000 + 999;
+  const header = T.mailDate(ms);
+  check(`mailDate format ${header}`, /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d\d:\d\d:\d\d [+-]\d{4}$/.test(header));
+  check('mailDate is the same moment, to the second', Date.parse(header) === ms - 999);
+}
 console.log(`all ${n} checks passed`);
 console.log('sample formatWhen:', T.formatWhen(at(10, 14), at(8)), '|', T.formatWhen(at(10, 22, 20), at(8)), '|', T.formatWhen(at(10, 5, 24), at(8)));
 

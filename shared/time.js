@@ -251,6 +251,17 @@ var ScheduleTime = (() => {
     return `${formatDayDate(date, now)}, ${formatTime(date)}`;
   }
 
+  /** An email Date header value: "Fri, 20 Nov 2026 10:17:42 +0100", in this computer's time zone. */
+  function mailDate(ms) {
+    const d = new Date(ms);
+    const pad = n => String(n).padStart(2, "0");
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const offset = -d.getTimezoneOffset();
+    const zone = `${offset >= 0 ? "+" : "-"}${pad(Math.floor(Math.abs(offset) / 60))}${pad(Math.abs(offset) % 60)}`;
+    return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${zone}`;
+  }
+
   return {
     DEFAULT_HOUR,
     WINDOW_MINUTES,
@@ -277,6 +288,7 @@ var ScheduleTime = (() => {
     formatWhen,
     parseTime,
     firstDayOfWeek,
+    mailDate,
   };
 })();
 

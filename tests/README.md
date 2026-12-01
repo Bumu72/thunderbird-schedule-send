@@ -4,7 +4,7 @@ Two kinds of tests:
 
 | Folder | What it checks | Needs |
 | --- | --- | --- |
-| `node/` | The time rules (Today, Tomorrow, formats), the popup (pickers, tooltips, Format), the options page, and how a scheduled draft becomes the email that's sent (format, Bcc, receipts, attachments), in a browser with a fake Thunderbird API. A few seconds. | Node.js and Playwright |
+| `node/` | The time rules (Today, Tomorrow, formats, the Date header), the popup (pickers, tooltips, Format) and the options page, in a browser with a fake Thunderbird API. A few seconds. | Node.js and Playwright |
 | `thunderbird/` | The real thing: a headless Thunderbird 140 with the add-on installed, a local test mail server (IMAP) and test outgoing servers (SMTP) that record what is sent. Also the server sender script. About 30 minutes for everything. | Linux, root, and `setup.sh` once |
 
 ## Run them
@@ -49,7 +49,7 @@ Everything the tests create (profiles, logs, screenshots) goes into
 
 | File | What it covers |
 | --- | --- |
-| `test_local.py` | A local (POP) account: scheduling into Drafts › Scheduled with the send time as the date; editing, rescheduling, sending by hand, cancelling, moving out; sending on time without opening a window; what arrives (Send Format, Bcc, read receipt, attachments, pictures, identity) and the copy in Sent; slow and failed sends; offline (Outbox); OpenPGP identities; the clock icon following the theme. |
+| `test_local.py` | A local (POP) account: scheduling into Drafts › Scheduled with the send time as the date; editing, rescheduling, sending by hand, cancelling, moving out; sending on time from one minimized compose window that closes afterwards; what arrives (Send Format, Bcc, read receipt, attachments, pictures, identity) and the copy in Sent; slow and failed sends (the window is shown again); offline (Outbox); OpenPGP identities; the clock icon following the theme. |
 | `test_drafts.py local` / `imap` | Scheduling leaves no copy in Drafts: after an auto-save, after saving by hand, and when scheduling a draft opened from Drafts. |
 | `test_imap_server.py` | An IMAP account in "My server" mode, with the real server script sending: Thunderbird stays quiet, the server sends on time, editing pauses the server, nothing is sent twice. |
 | `test_server_script.py` | The server script on its own: sending, Sent copies, retries, failed logins, notes in the Inbox, never sending twice. |

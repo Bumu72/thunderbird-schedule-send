@@ -6,5 +6,6 @@ VERSION=$(python3 -c "import json;print(json.load(open('manifest.json'))['versio
 mkdir -p dist
 OUT="dist/schedule-send-$VERSION.xpi"
 rm -f "$OUT"
-zip -qr -X "$OUT" manifest.json background.js shared popup options icons experiments
+# icons/addon.svg is only the source of the PNG icons, so it isn't packaged.
+zip -qr -X "$OUT" manifest.json background.js shared popup options icons -x icons/addon.svg -x '*.DS_Store'
 echo "Built $OUT"

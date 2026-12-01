@@ -1,13 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Schedule Send",
-  "version": "1.6.2",
-  "description": "Adds a Schedule button to the compose window: send today or tomorrow around 10 am, or at a date and time you pick. Scheduled emails wait in Drafts › Scheduled and are sent without opening a window.",
+  "version": "1.7.0",
+  "description": "Adds a Schedule button to the compose window: send today or tomorrow around 10 am, or at a date and time you pick. Scheduled emails wait in Drafts › Scheduled and are sent on time from a minimized compose window.",
   "browser_specific_settings": {
     "gecko": {
       "id": "{0a290503-a759-4cb6-88a9-3ae89045dbe5}",
       "strict_min_version": "140.0",
-      "strict_max_version": "162.*",
       "data_collection_permissions": {
         "required": [
           "none"
@@ -23,7 +22,6 @@
   "background": {
     "scripts": [
       "shared/time.js",
-      "shared/outgoing.js",
       "background.js"
     ]
   },
@@ -62,21 +60,5 @@
   "options_ui": {
     "page": "options/options.html",
     "open_in_tab": false
-  },
-  "experiment_apis": {
-    "quietSend": {
-      "schema": "experiments/quietSend/schema.json",
-      "parent": {
-        "scopes": [
-          "addon_parent"
-        ],
-        "paths": [
-          [
-            "quietSend"
-          ]
-        ],
-        "script": "experiments/quietSend/implementation.js"
-      }
-    }
   }
 }

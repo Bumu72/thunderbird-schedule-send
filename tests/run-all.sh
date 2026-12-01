@@ -22,7 +22,6 @@ run "time windows and formats" node node/time.test.js
 run "popup" node node/popup.test.js
 run "popup tooltips" node node/tooltips.test.js
 run "options page" node node/options.test.js
-run "email as sent (format, Bcc, receipts)" node node/outgoing.test.js
 
 if [ "${1:-}" != "--quick" ]; then
   run "server script" python3 -u thunderbird/test_server_script.py

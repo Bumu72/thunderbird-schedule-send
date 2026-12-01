@@ -310,25 +310,31 @@ def main():
         check("sent by the server after closing", len([x for x in server_mail if x["subject"] == "SV6 open when due"]) == 1, server_mail)
 
         # ---------------------------------------------------------------- local mode still works on IMAP
-        print("\nLocal mode on IMAP: no header, Thunderbird sends it without a window", flush=True)
+        print("\nLocal mode on IMAP: no header, Thunderbird sends it from one minimized compose window", flush=True)
         rpc("setSettings", {"sender": "local"})
         t = rpc("newCompose", {"to": ["frank@example.org"], "bcc": ["frank-bcc@example.org"], "subject": "LOCAL imap", "body": "<p>x <b>y</b></p>"})
         el = rpc("schedule", t["tabId"], now() + 15000)
         msgs = wait_until(lambda: [x for x in folder_messages("Drafts/Scheduled") if x[0] == "LOCAL imap"], 20, 1)
         check("local-mode draft has no send-time header", msgs and msgs[0][1] is None, msgs)
-        # Count compose windows from now on: sending must not open one.
+        # Count compose windows from now on: sending opens exactly one, minimized.
         m.switch(main_window)
         m.js("""
           window.__composeOpened = 0;
+          window.__composeMinimized = 0;
           Services.ww.registerNotification({ observe(w, topic) {
             if (topic === "domwindowopened") w.addEventListener("load", () => {
-              if (w.document.documentElement.getAttribute("windowtype") === "msgcompose") window.__composeOpened++;
+              if (w.document.documentElement.getAttribute("windowtype") !== "msgcompose") return;
+              window.__composeOpened++;
+              const seen = () => { if (w.windowState === 2) window.__composeMinimized++; };
+              seen();
+              w.addEventListener("sizemodechange", seen);
             }, { once: true });
           } });
           return true;
         """)
         check("Thunderbird sent it on time", wait_until(lambda: len(base.mails_with("LOCAL imap")) == 1, 30, 1))
-        check("no window opened to send it", m.js("return window.__composeOpened;") == 0, m.js("return window.__composeOpened;"))
+        opened = m.js("return [window.__composeOpened, window.__composeMinimized > 0];")
+        check("one compose window opened to send it, minimized", opened == [1, True], opened)
         sent = base.mails_with("LOCAL imap")
         check("Bcc delivered and hidden", sent and "frank-bcc@example.org" in sent[0]["rcpt"] and "Bcc" not in sent[0]["msg"], sent and sent[0]["rcpt"])
         check("removed from Scheduled", wait_until(lambda: "LOCAL imap" not in subjects("Drafts/Scheduled"), 30, 1))

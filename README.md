@@ -40,12 +40,7 @@ You can change the defaults (see [Change the defaults](#change-the-defaults)).
 (`Fri 20 Nov`, `Fri, Nov 20`, `Fri 20.11.2026`, `Fri 20/11/2026`,
 `Fri 11/20/2026`, `Fri 2026-11-20`) and times (24-hour or AM/PM) are shown.
 
-Requires **Thunderbird 140 to 162** (tested on 140 ESR and 160). Add-ons with
-a privileged part must name the newest Thunderbird they allow, so each new
-Thunderbird version needs a small update of the add-on that raises that number
-(`strict_max_version` in `manifest.json`). If Thunderbird says the add-on is
-incompatible after an update, check the [Releases page](../../releases) for a
-newer version.
+Requires **Thunderbird 140 or newer**.
 
 ### Install
 
@@ -56,15 +51,6 @@ newer version.
    Themes).
 3. Click the gear icon ⚙ → **Install Add-on From File…**, choose the `.xpi`
    file and confirm.
-
-Thunderbird then warns: **"This add-on will have full, unrestricted access to
-Thunderbird and your computer."** That's because of one small privileged part,
-[`experiments/quietSend/implementation.js`](experiments/quietSend/implementation.js)
-(about 170 lines of plain JavaScript you can read), which sends scheduled emails
-without opening a window. Add-ons can't send without a compose window
-otherwise, and Thunderbird brings that window to the front. The privileged part
-only hands the scheduled email to Thunderbird's own sender, the same one the
-Outbox uses, and reads nothing else.
 
 The **Schedule** button appears in the compose window toolbar. If you don't see
 it, right-click the toolbar → Customize… and drag it in.
@@ -85,12 +71,11 @@ it, right-click the toolbar → Customize… and drag it in.
 There is only ever one copy of a scheduled email. Drafts saved by you or by
 Thunderbird's auto-save are replaced when you schedule.
 
-At the scheduled time, the email is sent **without opening any window**, the
-way Thunderbird sends its Outbox. It goes out exactly as if you'd clicked Send:
-a fresh date, your Send Format (plain text when the email has no formatting,
-otherwise HTML plus a plain-text version), Bcc delivered but hidden, your read
-receipt and delivery status requests, and the identity you picked. A copy goes
-to Sent.
+At the scheduled time, Thunderbird opens the email in a compose window, which
+the add-on minimizes right away, and sends it from there, exactly as if you'd
+clicked Send: a fresh date, your Send Format, Bcc delivered but hidden, your
+read receipt and delivery status requests, signing and encryption if you use
+them, and the identity you picked. A copy goes to Sent and the window closes.
 
 ### Good to know
 
@@ -98,18 +83,19 @@ to Sent.
   time. Emails that come due while it's closed are sent about a minute after
   you next open it. To send while it's closed, set up the
   [server sender](#sending-while-your-computer-is-off).
+- **A compose window opens for a moment at send time.** Add-ons can only send
+  an email from a compose window. The add-on minimizes it as soon as it opens,
+  but depending on your desktop it may still show up briefly.
 - If sending fails (for example, the outgoing mail server is down), the email
-  is **not** deleted. Thunderbird shows its "Sending of the message failed"
-  message, you get a notification, and the email stays in Drafts › Scheduled.
-  Open it and click **Send**, or **Schedule** again.
+  is **not** deleted. The compose window comes back with Thunderbird's
+  "Sending of the message failed" message, you get a notification, and the
+  email stays in Drafts › Scheduled. Click **Send** in that window to try
+  again, or close it and schedule the email again later.
+- If Thunderbird needs to ask you something before sending (your SMTP password
+  if it isn't saved, or an attachment reminder), the window comes back after
+  20 seconds so you can answer.
 - If you're offline at send time (File → Work Offline), it goes to your Outbox
   and is sent when Thunderbird is back online.
-- Thunderbird can still ask you things a send needs, for example your SMTP
-  password if it isn't saved.
-- A few emails still go through a compose window, which opens minimized,
-  because only it can prepare them: emails to be **signed or encrypted**
-  (OpenPGP or S/MIME), emails with **FileLink** (cloud) attachments, and
-  newsgroup posts.
 - Tip: to make the folder stand out, right-click **Scheduled** → **Properties**
   → **Icon Color**.
 
@@ -158,12 +144,12 @@ If you share a changed version, give it its own add-on ID in `manifest.json`
 | `compose`, `compose.save`, `compose.send` | Save the draft and send it later. |
 | `messagesRead`, `accountsRead` | Find the scheduled email again and keep the same sender identity. |
 | `accountsFolders`, `messagesMove` | Create Drafts › Scheduled and move emails into it (and back when cancelled). |
-| `messagesImport` | With **My server**, put an edited email back into Scheduled with its send time written in. |
+| `messagesImport` | File the scheduled email with its send time as its date (and, with **My server**, in its own header). |
 | `messagesDelete` | Remove the scheduled copy after it has been sent, and leftover draft copies. |
 | `alarms`, `storage`, `notifications` | Run the timer, remember the schedule, and tell you what happened. |
-| Experiment API `quietSend` (the "full, unrestricted access" warning) | Send a scheduled email without opening a compose window, through Thunderbird's own sender (`nsIMsgSend.sendMessageFile`, as the Outbox does). |
 
-The add-on collects no data and talks to nothing except Thunderbird itself.
+The add-on uses only Thunderbird's standard add-on APIs. It collects no data
+and talks to nothing except Thunderbird itself.
 The server script talks only to your own mail provider.
 
 ## Files
@@ -171,9 +157,7 @@ The server script talks only to your own mail provider.
 ```
 manifest.json      add-on manifest (Manifest V3)
 background.js      saves and files drafts, keeps the schedule, sends at the right time
-shared/time.js     the Today / Tomorrow / Pick-date time rules and time parsing
-shared/outgoing.js turns a scheduled draft into the email that's sent (date, Bcc, format, receipts)
-experiments/       the privileged part that sends without opening a window
+shared/time.js     the Today / Tomorrow / Pick-date time rules, time parsing and formatting
 popup/             the Schedule popup
 options/           the Options page (who sends: Thunderbird or your server)
 icons/             toolbar clock icons (light/dark) and add-on icons (addon.svg is the source of the PNGs)

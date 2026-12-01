@@ -4,11 +4,10 @@
  *  1. Picking a time saves the message as a draft, moves it into a "Scheduled"
  *     folder inside your Drafts folder and closes the window. The add-on
  *     remembers the draft's Message-ID and the send time.
- *  2. At that time it is sent without opening any window, the way Thunderbird
- *     sends the emails in its Outbox (see experiments/quietSend and
- *     shared/outgoing.js), and then deleted from the Scheduled folder. Only
- *     emails a compose window must handle (signed or encrypted ones, for
- *     example) are reopened in one and sent from there.
+ *  2. At that time it is opened in a compose window, which is minimized right
+ *     away, and sent from there as if you had clicked Send: Thunderbird itself
+ *     applies your Send Format, Bcc, signing and encryption. Then it is deleted
+ *     from the Scheduled folder.
  *
  * You can open a scheduled email (double-click it in Drafts › Scheduled) to
  * edit it. When you close the window, the edited copy goes back into
@@ -19,7 +18,7 @@
  * scheduled time, overdue messages are sent shortly after the next start.
  */
 "use strict";
-/* global ScheduleTime, ScheduleOutgoing */
+/* global ScheduleTime */
 
 const STORE_KEY = "scheduled";
 const ALARM_NEXT = "schedule-send:next";
@@ -673,7 +672,7 @@ async function fileWithSendTime(message, sendAt, folderId, forServer) {
     }
   }
   const newHead = [
-    `Date: ${ScheduleOutgoing.mailDate(sendAt)}`,
+    `Date: ${ScheduleTime.mailDate(sendAt)}`,
     ...(forServer ? [`${SEND_AT_HEADER}: ${new Date(sendAt).toISOString()}`] : []),
     `Message-ID: <${crypto.randomUUID()}@${domain}>`,
     ...kept,
@@ -767,51 +766,13 @@ async function runDue() {
   }
 }
 
-/**
- * Send a due email without opening a window. Resolves with the send mode, or
- * with null if this email has to go through a compose window instead (signed
- * or encrypted, FileLink attachments, newsgroups). Throws if sending failed.
- */
-async function sendWithoutWindow(entry, copy) {
-  if (!messenger.quietSend) {
-    return null;
-  }
-  let out, identityId, reason;
-  try {
-    const raw = new Uint8Array(await (await messenger.messages.getRaw(copy.id, { data_format: "File" })).arrayBuffer());
-    out = await ScheduleOutgoing.prepare(raw, {
-      now: Date.now(),
-      uuid: crypto.randomUUID(),
-      parseHtml: html => new DOMParser().parseFromString(html, "text/html"),
-      toPlainText: html => messenger.messengerUtilities.convertToPlainText(html, { flowed: true }),
-    });
-    identityId = entry.identityId ?? out.identityKey;
-    const identity = identityId ? await messenger.quietSend.checkIdentity(identityId) : { found: false };
-    reason =
-      out.composeOnly ??
-      (!identity.found
-        ? "its sender identity is gone"
-        : ScheduleOutgoing.signsOrEncrypts(out.security, identity)
-          ? "it is to be signed or encrypted (OpenPGP or S/MIME)"
-          : null);
-  } catch (e) {
-    // Nothing was sent yet, so the compose window can still do it.
-    reason = `preparing it failed (${e?.message || e})`;
-  }
-  if (reason) {
-    console.info(`Schedule Send: sending "${entry.subject}" from a compose window, because ${reason}.`);
-    return null;
-  }
-  const { mode } = await messenger.quietSend.send(out.message, { identityId, ...out.envelope });
-  return mode;
-}
-
-// The few emails sent from a compose window: keep the window out of the way
-// as well as possible by minimizing it the moment it opens.
-let quietSends = 0;
+// Add-ons can only send an email from a compose window, so a due email is
+// opened in one and sent from there. Keep the window out of the way as well as
+// possible by minimizing it the moment it opens.
+let openingToSend = 0;
 messenger.windows.onCreated.addListener(win => {
   // This early, a compose window can still report itself as "unknown".
-  if (quietSends > 0 && (win.type === "messageCompose" || win.type === "unknown")) {
+  if (openingToSend > 0 && (win.type === "messageCompose" || win.type === "unknown")) {
     minimize(win.id);
   }
 });
@@ -824,6 +785,47 @@ function minimize(windowId) {
 // example), the question would stay hidden in the minimized window. If sending
 // hasn't finished after this long, show the window again.
 const SHOW_IF_STUCK_MS = 20 * 1000;
+
+const SEND_FORMATS = ["auto", "plaintext", "html", "both"]; // by nsIMsgCompSendFormat value
+const PRIORITIES = ["highest", "high", "normal", "low", "lowest"]; // X-Priority 1 to 5
+
+/**
+ * The send settings saved with a scheduled email: read receipt, delivery status
+ * notification, vCard, Send Format and priority, as compose details. A compose
+ * window that opens the email as a new message (the only way an add-on can
+ * reopen it to send) would otherwise reset them to the identity's defaults.
+ */
+async function savedSendSettings(messageId) {
+  const raw = new Uint8Array(await (await messenger.messages.getRaw(messageId, { data_format: "File" })).arrayBuffer());
+  const [end] = headerEnd(raw);
+  const head = Array.from(raw.subarray(0, end), b => String.fromCharCode(b))
+    .join("")
+    .replace(/\r?\n[ \t]+/g, " ");
+  const header = name => new RegExp(`^${name}:(.*)$`, "im").exec(head)?.[1].trim() ?? "";
+  // "internal/draft; vcard=0; receipt=1; DSN=0; uuencode=0; attachmentreminder=0; deliveryformat=1"
+  const info = {};
+  for (const [, key, value] of header("X-Mozilla-Draft-Info").matchAll(/([\w-]+)=(\d+)/g)) {
+    info[key.toLowerCase()] = Number(value);
+  }
+  const settings = {};
+  if ("receipt" in info) {
+    settings.returnReceipt = info.receipt > 0;
+  }
+  if ("dsn" in info) {
+    settings.deliveryStatusNotification = info.dsn === 1;
+  }
+  if ("vcard" in info) {
+    settings.attachVCard = info.vcard === 1;
+  }
+  if (SEND_FORMATS[info.deliveryformat]) {
+    settings.deliveryFormat = SEND_FORMATS[info.deliveryformat];
+  }
+  const priority = PRIORITIES[Number(/^(\d)/.exec(header("X-Priority"))?.[1]) - 1];
+  if (priority) {
+    settings.priority = priority;
+  }
+  return settings;
+}
 
 async function sendEntry(entry) {
   let copy = null;
@@ -839,38 +841,31 @@ async function sendEntry(entry) {
     return;
   }
 
-  let mode;
+  let settings = {};
   try {
-    mode = await sendWithoutWindow(entry, copy);
-  } catch (error) {
-    // Thunderbird has shown its error; the email stays in Drafts › Scheduled.
-    await failEntry(e => e.id === entry.id, error?.message || String(error));
-    return;
-  }
-  if (mode) {
-    await finishEntry(e => e.id === entry.id, mode, false);
-    return;
+    settings = await savedSendSettings(copy.id);
+  } catch (e) {
+    // Still send it on time, with the identity's default settings.
+    console.warn("Schedule Send: could not read the email's send settings", e);
   }
 
   let tab;
   try {
     // Only the window opened right here is minimized, never one you open yourself.
-    quietSends++;
+    // It opens with the identity chosen when scheduling (otherwise Thunderbird
+    // would use the default identity), so the email goes out from that address,
+    // and with the settings saved with the email.
+    openingToSend++;
     try {
-      tab = await messenger.compose.beginNew(copy.id);
+      tab = await messenger.compose.beginNew(copy.id, {
+        ...(entry.identityId ? { identityId: entry.identityId } : {}),
+        ...settings,
+      });
     } finally {
-      quietSends--;
+      openingToSend--;
     }
     await minimize(tab.windowId);
     await updateEntry(entry.id, { composeTabId: tab.id });
-
-    // Make sure it goes out from the same identity that was chosen when scheduling.
-    if (entry.identityId) {
-      const details = await messenger.compose.getComposeDetails(tab.id);
-      if (details.identityId !== entry.identityId) {
-        await messenger.compose.setComposeDetails(tab.id, { identityId: entry.identityId });
-      }
-    }
 
     // Default mode: sends now if online, otherwise queues it in the Outbox.
     const showIfStuck = setTimeout(() => {
