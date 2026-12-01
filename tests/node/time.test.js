@@ -46,7 +46,6 @@ check('toDateInput', T.toDateInput(at(9, 0, 5)) === '2026-11-05');
   check('mailDate is the same moment, to the second', Date.parse(header) === ms - 999);
 }
 console.log(`all ${n} checks passed`);
-console.log('sample formatWhen:', T.formatWhen(at(10, 14), at(8)), '|', T.formatWhen(at(10, 22, 20), at(8)), '|', T.formatWhen(at(10, 5, 24), at(8)));
 
 // parseTime
 const P = s => JSON.stringify(T.parseTime(s));
@@ -64,7 +63,7 @@ for (const bad of ["", "24:00", "13pm", "10:60", "abc", "10:5", "0am"]) {
 }
 // formatting helpers
 assert.strictEqual(T.toTimeValue(9, 5), "09:05");
-console.log("parseTime + helpers ok;", "formatHM(14,30):", T.formatHM(14, 30), "| formatDayDate:", T.formatDayDate(new Date(2026, 10, 20), new Date(2026, 10, 19)), "| firstDayOfWeek:", T.firstDayOfWeek(), T.firstDayOfWeek("en-US"), T.firstDayOfWeek("en-GB"), T.firstDayOfWeek("de-DE"));
+console.log("parseTime and helpers ok");
 
 // windows + date formats
 {
@@ -80,7 +79,6 @@ console.log("parseTime + helpers ok;", "formatHM(14,30):", T.formatHM(14, 30), "
 {
   const d = new Date(2026, 10, 20), now = new Date(2026, 10, 19), next = new Date(2027, 0, 5);
   const out = Object.fromEntries(T.DATE_FORMATS.map(f => [f, T.formatDayDate(d, now, f)]));
-  console.log('formats:', JSON.stringify(out));
   assert.strictEqual(out['dd.mm.yyyy'], 'Fri 20.11.2026');
   assert.strictEqual(out['dd/mm/yyyy'], 'Fri 20/11/2026');
   assert.strictEqual(out['mm/dd/yyyy'], 'Fri 11/20/2026');

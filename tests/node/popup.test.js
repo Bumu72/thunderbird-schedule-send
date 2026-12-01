@@ -53,22 +53,18 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullP
 
   const { ctx, page } = await open(browser, 'light', entries, 'e1');
   const text = s => page.textContent(s);
-  console.log('today row :', await text('#opt-today'));
-  console.log('tomorrow  :', await text('#opt-tomorrow'));
   assert.strictEqual(await text('#tile-today'), '19');
   assert.strictEqual(await text('#tile-tomorrow'), '20');
   assert.match(await text('#date-today'), /Thu 19 Nov/);
   assert.match(await text('#date-tomorrow'), /Fri 20 Nov/);
-  console.log('note      :', await text('#current-note'));
+  assert.match(await text('#current-note'), /This email is scheduled for 10:17\. Pick a new time to reschedule it\./);
 
   await page.click('#opt-pick');
   assert.ok(await page.isHidden('#calendar') && await page.isHidden('#time-list'), 'pickers closed initially');
-  console.log('date field:', await text('#date-text'), '| time field:', await page.inputValue('#time-input'), '| hint:', await text('#pick-hint'));
 
   // Calendar: open, click outside -> closes
   await page.click('#date-button');
   assert.ok(await page.isVisible('#calendar'), 'calendar opens');
-  console.log('calendar title:', await text('#cal-title'), '| weekday header:', (await page.$$eval('#cal-weekdays th', ths => ths.map(t => t.textContent))).join(''));
   assert.ok(await page.isDisabled('[data-date="2026-11-18"]'), 'past day disabled');
   await page.click('.hint');
   assert.ok(await page.isHidden('#calendar'), 'calendar closes on outside click');
@@ -110,16 +106,15 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullP
   // Invalid typed time blocks submit
   await page.fill('#time-input', '25:00');
   await page.click('#pick-submit');
-  console.log('invalid time hint:', await text('#pick-hint'));
+  assert.match(await text('#pick-hint'), /Type a time like 14:30 or 2:30 pm/);
   assert.strictEqual((await page.evaluate(() => window.__sent.filter(m => m.type === 'schedule'))).length, 0);
   await page.fill('#time-input', '16:45');
   await page.uncheck('#pick-random');
-  console.log('hint exact:', await text('#pick-hint'));
+  assert.strictEqual(await text('#pick-hint'), 'Sends Thu 3 Dec at 16:45.');
   await page.click('#pick-submit');
   const sent = await page.evaluate(() => window.__sent.filter(m => m.type === 'schedule'));
   assert.strictEqual(sent.length, 1);
   assert.strictEqual(+new Date(sent[0].sendAt), +new Date(2026, 11, 3, 16, 45), 'exact picked time: ' + new Date(sent[0].sendAt));
-  console.log('scheduled ->', new Date(sent[0].sendAt).toString().slice(0, 24));
   await ctx.close();
 
   // Arrow keys in the time field step through the list
@@ -130,10 +125,9 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullP
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    console.log('after 2x ArrowDown:', await page.inputValue('#time-input'), '| hint:', await page.textContent('#pick-hint'));
     assert.strictEqual(await page.inputValue('#time-input'), '10:30');
     await ctx.close();
   }
-  console.log('popup v1.1 checks passed');
+  console.log('popup checks passed');
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

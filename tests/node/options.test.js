@@ -16,7 +16,6 @@ fs.mkdirSync(OUT, { recursive: true });
   await p.check('input[value="server"]');
   await p.waitForTimeout(200);
   const store = await p.evaluate(() => window.__store.settings);
-  console.log('saved:', JSON.stringify(store), '|', await p.textContent('#saved'));
   assert.deepStrictEqual(store, { dateFormat: 'dd.mm.yyyy', timeFormat: '24h', sender: 'server' });
   await p.screenshot({ path: path.join(OUT, 'options.png') });
   console.log('options checks passed');

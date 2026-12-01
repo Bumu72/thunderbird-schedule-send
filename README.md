@@ -3,6 +3,29 @@
 Schedule an email in Thunderbird and have it go out on time, **even when your
 computer is off**.
 
+![The Schedule button in Thunderbird's compose window with its picker open: Today and Tomorrow with their exact send times, and Pick date & time with a date, a time and the "Randomize by up to 30 min" option](docs/screenshot.png)
+
+Made by [bumu.studio](https://bumu.studio), built with
+[Claude Code](https://claude.com/claude-code).
+
+## Install
+
+1. Download `schedule-send-<version>.xpi` from the
+   [Releases page](../../releases/latest).
+2. In Thunderbird open **Tools → Add-ons and Themes** (or ≡ → Add-ons and
+   Themes).
+3. Click the gear icon ⚙ → **Install Add-on From File…**, choose the `.xpi`
+   file and confirm.
+
+Requires **Thunderbird 140 or newer**. The **Schedule** button appears in the
+compose window toolbar. If you don't see it, right-click the toolbar →
+Customize… and drag it in.
+
+To build the `.xpi` yourself, run `./build.sh` (needs `zip` and `python3`); the
+file appears in `dist/`.
+
+## How it works
+
 Schedule Send has two parts:
 
 1. **A Thunderbird add-on** that adds a **Schedule** button to the compose
@@ -39,21 +62,6 @@ You can change the defaults (see [Change the defaults](#change-the-defaults)).
 **Format:** in **Pick date & time**, click **Format** to choose how dates
 (`Fri 20 Nov`, `Fri, Nov 20`, `Fri 20.11.2026`, `Fri 20/11/2026`,
 `Fri 11/20/2026`, `Fri 2026-11-20`) and times (24-hour or AM/PM) are shown.
-
-Requires **Thunderbird 140 or newer**.
-
-### Install
-
-1. Download `schedule-send-<version>.xpi` from the [Releases page](../../releases),
-   or build it yourself: run `./build.sh` (needs `zip` and `python3`); the file
-   appears in `dist/`.
-2. In Thunderbird open **Tools → Add-ons and Themes** (or ≡ → Add-ons and
-   Themes).
-3. Click the gear icon ⚙ → **Install Add-on From File…**, choose the `.xpi`
-   file and confirm.
-
-The **Schedule** button appears in the compose window toolbar. If you don't see
-it, right-click the toolbar → Customize… and drag it in.
 
 ### Everyday use
 
@@ -149,8 +157,8 @@ If you share a changed version, give it its own add-on ID in `manifest.json`
 | `alarms`, `storage`, `notifications` | Run the timer, remember the schedule, and tell you what happened. |
 
 The add-on uses only Thunderbird's standard add-on APIs. It collects no data
-and talks to nothing except Thunderbird itself.
-The server script talks only to your own mail provider.
+and talks to nothing except Thunderbird itself. The server script talks only to
+your own mail provider.
 
 ## Files
 
@@ -163,6 +171,7 @@ options/           the Options page (who sends: Thunderbird or your server)
 icons/             toolbar clock icons (light/dark) and add-on icons (addon.svg is the source of the PNGs)
 server/            the server sender script, an example config and its setup guide
 tests/             automated tests (see tests/README.md)
+docs/              the screenshot above
 build.sh           builds dist/schedule-send-<version>.xpi
 DEVELOPMENT.md     how it works inside, and Thunderbird quirks worth knowing
 ```
