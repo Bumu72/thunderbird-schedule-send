@@ -51,7 +51,7 @@ Everything the tests create (profiles, logs, screenshots) goes into
 | --- | --- |
 | `test_local.py` | A local (POP) account: scheduling into Drafts › Scheduled with the send time as the date; editing, rescheduling, sending by hand, cancelling, moving out; sending on time from one minimized compose window that closes afterwards; what arrives (Send Format, Bcc, read receipt, attachments, pictures, identity) and the copy in Sent; slow and failed sends (the window is shown again); offline (Outbox); OpenPGP identities; the clock icon following the theme. |
 | `test_drafts.py local` / `imap` | Scheduling leaves no copy in Drafts: after an auto-save, after saving by hand, and when scheduling a draft opened from Drafts. |
-| `test_imap_server.py` | An IMAP account in "My server" mode, with the real server script sending: Thunderbird stays quiet, the server sends on time, editing pauses the server, nothing is sent twice. |
+| `test_imap_server.py` | An IMAP account in "My server" mode, with the real server script sending: Thunderbird stays quiet, the server sends on time, editing pauses the server, nothing is sent twice. Also an account that allows no folder inside Drafts (like Proton Mail Bridge), whose emails Thunderbird sends from Drafts even in "My server" mode. |
 | `test_server_script.py` | The server script on its own: sending, Sent copies, retries, failed logins, notes in the Inbox, never sending twice. |
 | `screenshot_folder.py` | Not a test: takes a screenshot of Drafts › Scheduled with a few scheduled emails. |
 

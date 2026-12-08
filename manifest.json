@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Schedule Send",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Adds a Schedule button to the compose window: send today or tomorrow around 10 am, or at a date and time you pick. Scheduled emails wait in Drafts › Scheduled and are sent on time from a minimized compose window.",
   "browser_specific_settings": {
     "gecko": {

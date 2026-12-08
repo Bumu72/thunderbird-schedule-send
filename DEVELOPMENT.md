@@ -102,6 +102,18 @@ server; `tests/setup.sh` prepares it once.
 - **When SMTP fails, `compose.sendMessage` reports only a generic error**
   ("Message operation failed"). Thunderbird's own explanation is shown in the
   compose window, which is why that window is shown again on failure.
+- **Proton Mail Bridge allows no folder inside Drafts.** It marks Drafts, like
+  all its system folders, `\Noinferiors`, and creates new folders only under
+  `Folders/` and `Labels/`. It also rebuilds every draft from what Proton
+  stores (subject, body, sender, recipients, attachments and the Message-ID),
+  so other headers such as `Date` and `X-Schedule-Send-At` are dropped. For
+  such accounts the email waits in Drafts and Thunderbird sends it, also in
+  server mode. Bridge's top-level "Scheduled" folder is Proton's own scheduled
+  sending, not this add-on's.
+- **`folders.create` never settles when the server refuses the folder,**
+  unless Thunderbird already knows that the parent can't have subfolders: it
+  only waits for the folder to appear. The add-on stops waiting after 20
+  seconds and keeps the email in Drafts.
 - **The background page can be suspended mid-send.** `compose.onAfterSend`
   wakes it up again, and the email is found by the compose tab it was sent
   from (`composeTabId`), so it isn't left marked "sending".

@@ -104,6 +104,13 @@ them, and the identity you picked. A copy goes to Sent and the window closes.
   20 seconds so you can answer.
 - If you're offline at send time (File → Work Offline), it goes to your Outbox
   and is sent when Thunderbird is back online.
+- **Proton Mail** (through Proton Mail Bridge) allows no folder inside Drafts.
+  A Proton account's scheduled emails wait in Drafts itself, and Thunderbird
+  sends them, even with **My server** selected, so Thunderbird and Bridge have
+  to be running then. Drafts shows them with the time they were saved, not the
+  send time. (The account's own "Scheduled" folder is for Proton's own
+  scheduling.) Other mail services that allow no folder inside Drafts work the
+  same way.
 - Tip: to make the folder stand out, right-click **Scheduled** → **Properties**
   → **Icon Color**.
 
@@ -126,6 +133,8 @@ With **My server**:
   server can't send a half-edited version.
 - If the server can't send something, a note explaining why appears in your
   Inbox.
+- Accounts that allow no folder inside Drafts, such as Proton Mail, are still
+  sent by Thunderbird. The notification after scheduling says so.
 
 **[Server setup guide →](server/README.md)**
 

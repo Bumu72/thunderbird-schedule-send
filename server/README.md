@@ -26,7 +26,9 @@ Thunderbird. Afterwards it saves a copy in **Sent** and deletes the draft.
 - **A mail provider that allows IMAP and SMTP logins with a password**, or with
   an app password. Most do, but some only allow logins through their own sign-in
   page (OAuth). Microsoft's Outlook.com is one of them, so it won't work with
-  this script.
+  this script. Proton Mail offers IMAP and SMTP only through its Bridge app on
+  your own computer, so the script can't send for a Proton account either; the
+  add-on has Thunderbird send those emails instead.
 - The **Schedule Send add-on** in Thunderbird, set to **My server** (step 9).
 
 **Tested with:** mailbox.org. Other IMAP providers should work. If you try one,

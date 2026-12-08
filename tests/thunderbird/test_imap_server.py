@@ -201,6 +201,35 @@ def main():
         def entry(subject):
             return next((e for e in rpc("entries") if e["subject"] == subject), None)
 
+        def drafts_noinferiors(on):
+            """What Proton Mail Bridge does: Drafts can't have subfolders (\\Noinferiors). Returns canCreateSubfolders."""
+            m.switch(main_window)
+            return m.js("""
+              const drafts = MailServices.accounts.getIncomingServer("server3").rootFolder.getChildNamed("Drafts");
+              if (arguments[0]) drafts.setFlag(Ci.nsMsgFolderFlags.ImapNoinferiors);
+              else drafts.clearFlag(Ci.nsMsgFolderFlags.ImapNoinferiors);
+              return drafts.canCreateSubfolders;
+            """, [on])
+
+        def server_folders():
+            box = imap()
+            _, data = box.list()
+            box.logout()
+            return [line.decode().split(' "/" ')[-1].strip('"') for line in data if line]
+
+        # ---------------------------------------------------------------- SV0
+        print("\nSV0 an account that allows no folder inside Drafts (like Proton Mail Bridge): Thunderbird sends it, from Drafts", flush=True)
+        check("SV0 setup: Drafts can't have subfolders", drafts_noinferiors(True) is False)
+        t = rpc("newCompose", {"to": ["pat@example.org"], "subject": "SV0 no folder", "body": "<p>Sent from Drafts</p>"})
+        at0 = now() + 60000
+        e0 = rpc("schedule", t["tabId"], at0)
+        drafts_noinferiors(False)
+        check("SV0 is scheduled for Thunderbird to send, not the server", e0.get("sender") == "local", e0)
+        check("SV0 waits in Drafts", e0.get("folderId") == e0.get("draftsFolderId"), e0)
+        sv0 = wait_until(lambda: [x for x in folder_messages("Drafts") if x[0] == "SV0 no folder"], 20, 1)
+        check("SV0 is in Drafts on the server, without a send-time header", len(sv0) == 1 and sv0[0][1] is None, sv0)
+        check("SV0 no Scheduled folder was created", "Drafts/Scheduled" not in server_folders(), server_folders())
+
         # ---------------------------------------------------------------- SV1
         print("\nSV1 schedule with 'My server': the draft carries the time, Thunderbird doesn't send", flush=True)
         t = rpc("newCompose", {"to": ["alice@example.org"], "bcc": ["hidden@example.org"], "subject": "SV1 server", "body": "<p>Sent by the server</p>"})
@@ -292,6 +321,13 @@ def main():
         check("cancelled SV5 not sent", not any(x["subject"] == "SV5 cancel" for x in server_mail))
         run_server_script()
         check("a second run sends nothing more", len([x for x in server_mail if x["subject"] == "SV1 server"]) == 1)
+
+        print("\nSV0 due: Thunderbird sent it from Drafts, the server didn't", flush=True)
+        check("SV0 sent once, by Thunderbird", wait_until(lambda: len(base.mails_with("SV0 no folder")) == 1, 60, 1),
+              [x["subject"] for x in base.sent_mail])
+        check("SV0 not sent by the server", not any(x["subject"] == "SV0 no folder" for x in server_mail))
+        check("SV0 removed from Drafts", wait_until(lambda: "SV0 no folder" not in subjects("Drafts"), 30, 1), subjects("Drafts"))
+        check("SV0 copy in Sent", wait_until(lambda: "SV0 no folder" in subjects("Sent"), 30, 1), subjects("Sent"))
 
         # ---------------------------------------------------------------- SV6 due while open
         print("\nSV6 becomes due while open: waits, then the server sends it after closing", flush=True)

@@ -133,6 +133,11 @@ function subjectOf(entry) {
   return entry.subject ? `"${entry.subject}"` : "Your message";
 }
 
+/** Where a scheduled email waits: Drafts › Scheduled, or Drafts if the mail service allows no folder inside it. */
+function waitsIn(entry) {
+  return entry.folderId && entry.folderId === entry.draftsFolderId ? "Drafts" : "Drafts › Scheduled";
+}
+
 function describe(sendAt) {
   const when = new Date(sendAt);
   const now = new Date();
@@ -271,13 +276,30 @@ async function deleteCopy(entry, headerMessageId) {
   }
 }
 
-/** The "Scheduled" folder inside a Drafts folder, created when needed. */
+// Thunderbird never reports a folder that the mail server refused to create
+// (unless it knows beforehand that the parent can't have any), so stop waiting
+// after this long.
+const CREATE_FOLDER_MS = 20 * 1000;
+
+/**
+ * The "Scheduled" folder inside a Drafts folder, created when needed. Null if
+ * the mail service allows no folder there (Proton Mail through its Bridge, for
+ * example): then the email waits in Drafts itself.
+ */
 async function scheduledFolderIn(draftsFolder) {
   try {
     const existing = (await messenger.folders.getSubFolders(draftsFolder.id, false)).find(
       f => f.name === SCHEDULED_FOLDER
     );
-    return existing ?? (await messenger.folders.create(draftsFolder.id, SCHEDULED_FOLDER));
+    return (
+      existing ??
+      (await Promise.race([
+        messenger.folders.create(draftsFolder.id, SCHEDULED_FOLDER),
+        sleep(CREATE_FOLDER_MS).then(() => {
+          throw new Error("the mail server didn't create it");
+        }),
+      ]))
+    );
   } catch (e) {
     console.warn("Schedule Send: no Scheduled folder, keeping the draft in Drafts", e);
     return null;
@@ -366,14 +388,14 @@ async function scheduleTab(tabId, sendAt) {
     }
     const draftsFolderId = previous?.draftsFolderId ?? (await draftsFolderOf(draft.folder));
     const target = await scheduledFolderFor(draft.folder);
-    if (!target && sender === "server") {
-      // Your server only looks in Drafts › Scheduled.
-      throw new Error("Couldn't create Drafts › Scheduled, so your server wouldn't find the email. Please try again.");
-    }
+    // Your server only looks in Drafts › Scheduled. Where the mail service
+    // allows no folder inside Drafts (Proton Mail through its Bridge, for
+    // example), Thunderbird sends the email itself, from Drafts.
+    const sentBy = sender === "server" && !target ? "local" : sender;
     const folderId = (target ?? draft.folder).id;
     // File it with the send time as its date, so the folder list shows when
     // it goes out (and, for your server, the send time in its own header).
-    const filed = await fileWithSendTime(draft, sendAt, folderId, sender === "server");
+    const filed = await fileWithSendTime(draft, sendAt, folderId, sentBy === "server");
 
     entry = {
       id: crypto.randomUUID(),
@@ -384,7 +406,7 @@ async function scheduleTab(tabId, sendAt) {
       subject: details.subject,
       recipients: recipients.filter(r => typeof r === "string").slice(0, 3),
       sendAt,
-      sender,
+      sender: sentBy,
       status: "scheduled",
       createdAt: Date.now(),
     };
@@ -421,10 +443,13 @@ async function scheduleTab(tabId, sendAt) {
   }
 
   await applyDateFormat();
-  notify(
-    previous ? "Email rescheduled" : "Email scheduled",
-    `${subjectOf(entry)} will be sent ${describe(sendAt)}${sender === "server" ? " by your server" : ""}.`
-  );
+  const by =
+    entry.sender === "server"
+      ? " by your server"
+      : sender === "server"
+        ? " by Thunderbird, not your server: this account allows no folder inside Drafts. Keep Thunderbird running then"
+        : "";
+  notify(previous ? "Email rescheduled" : "Email scheduled", `${subjectOf(entry)} will be sent ${describe(sendAt)}${by}.`);
   return entry;
 }
 
@@ -835,9 +860,9 @@ async function sendEntry(entry) {
     console.error("Schedule Send: draft lookup failed", e);
   }
   if (!copy) {
-    // Moved out of Drafts › Scheduled or deleted: that cancels it.
+    // Moved out of its folder or deleted: that cancels it.
     await takeEntry(e => e.id === entry.id);
-    notify("Scheduled email not sent", `${subjectOf(entry)} was moved out of Drafts › Scheduled or deleted, so it wasn't sent.`);
+    notify("Scheduled email not sent", `${subjectOf(entry)} was moved out of ${waitsIn(entry)} or deleted, so it wasn't sent.`);
     return;
   }
 
@@ -925,7 +950,7 @@ async function failEntry(match, message) {
   if (entry) {
     notify(
       "Scheduled email not sent",
-      `${subjectOf(entry)} could not be sent (${message}). It is still in Drafts › Scheduled.`
+      `${subjectOf(entry)} could not be sent (${message}). It is still in ${waitsIn(entry)}.`
     );
   }
 }
