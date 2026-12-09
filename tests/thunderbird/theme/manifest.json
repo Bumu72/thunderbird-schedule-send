@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Schedule Send test theme",
+  "version": "1.0",
+  "description": "For the automated tests only: a dark theme with light toolbar text, so the Schedule button has to show its light clock icon.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dark-test-theme@schedule-send.invalid",
+      "strict_min_version": "128.0"
+    }
+  },
+  "theme": {
+    "colors": {
+      "frame": "#1c1b22",
+      "tab_background_text": "#fbfbfe",
+      "toolbar": "#2b2a33",
+      "toolbar_text": "#fbfbfe",
+      "toolbar_field": "#1c1b22",
+      "toolbar_field_text": "#fbfbfe"
+    }
+  }
+}

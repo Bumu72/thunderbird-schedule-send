@@ -63,5 +63,7 @@ How they work:
   the add-on's functions, such as schedule, send and list.
 - `user.js` and `user-imap.js` are the test profiles' settings: the accounts
   and the test SMTP and IMAP servers.
+- `theme/` is a small dark theme, for checking that the Schedule icon follows
+  the theme. Set `THEME_DIR` to check against another unpacked theme instead.
 - Ports used: 1143 (IMAP), 2525 and 2526 (SMTP), 2828 (Marionette) and 8765
   (test channel). Don't run two Thunderbird tests at the same time.

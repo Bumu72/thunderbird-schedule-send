@@ -30,7 +30,7 @@ from aiosmtpd.controller import Controller
 sys.path.insert(0, os.path.dirname(__file__))
 from mn import Marionette  # noqa: E402
 
-from paths import ADDON as SRC, TB, THEME_DIR, work_dir  # noqa: E402
+from paths import ADDON as SRC, TB, THEME_DIR, THEME_ID, work_dir  # noqa: E402
 
 HARNESS = os.path.dirname(os.path.abspath(__file__))
 # A 1×1 PNG, for a picture in the text.
@@ -198,7 +198,7 @@ def main():
     profile = os.path.join(WORK, "profile")
     os.makedirs(os.path.join(profile, "extensions"))
     build_test_xpi(os.path.join(profile, "extensions", EXT_ID + ".xpi"))
-    with zipfile.ZipFile(os.path.join(profile, "extensions", "{b611b4e9-2c19-498d-8315-097543f6dc61}.xpi"), "w") as z:
+    with zipfile.ZipFile(os.path.join(profile, "extensions", THEME_ID + ".xpi"), "w") as z:
         for f in os.listdir(THEME_DIR):
             z.write(os.path.join(THEME_DIR, f), f)
     shutil.copy(os.path.join(HARNESS, "user.js"), profile)
@@ -659,8 +659,8 @@ def icon_check(m, main_window, rpc):
         m.js("""
           const resolve = arguments[arguments.length - 1];
           const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
-          AddonManager.getAddonByID("{b611b4e9-2c19-498d-8315-097543f6dc61}").then(a => a.enable()).then(() => resolve(true));
-        """)
+          AddonManager.getAddonByID(arguments[0]).then(a => a.enable()).then(() => resolve(true));
+        """, [THEME_ID])
         time.sleep(3)
         t = rpc("newCompose", {"to": ["x@example.org"], "subject": "S9 icon"})
         time.sleep(2)
