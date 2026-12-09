@@ -970,11 +970,13 @@ messenger.compose.onAfterSend.addListener((tab, sendInfo) => {
 });
 
 // ---------------------------------------------------------------------------
-// Toolbar icon. Thunderbird picks an add-on's light or dark icon from light or
-// dark mode, which doesn't always match the theme (a theme can use dark icons in
-// dark mode). So look at the theme's actual icon colour and pick the matching
-// clock. (Drawn images can't be used: the compose window only loads packaged
-// files.) Built-in themes keep the default behaviour.
+// Toolbar icon. The manifest's clock picks its own colour from light or dark
+// mode. (Not theme_icons: Thunderbird 153 shows those the wrong way round.)
+// Light or dark mode doesn't always match the theme, though (a theme can use
+// dark icons in dark mode). So for a theme with its own colours, look at the
+// theme's actual icon colour and pick the matching clock. (Drawn images can't
+// be used: the compose window only loads packaged files.) Built-in themes use
+// the manifest's clock.
 
 /** Brightness 0–255 of a theme colour, or null if there is none. */
 function brightness(value) {
@@ -1005,7 +1007,7 @@ async function syncIconWithTheme() {
       colors?.icons ?? colors?.toolbar_text ?? colors?.bookmark_text ?? colors?.tab_background_text ?? colors?.textcolor
     );
     if (level === null) {
-      await messenger.composeAction.setIcon({}); // back to the manifest icons
+      await messenger.composeAction.setIcon({}); // back to the manifest's clock
       return;
     }
     await messenger.composeAction.setIcon({ path: level > 128 ? "icons/clock-light.svg" : "icons/clock-dark.svg" });

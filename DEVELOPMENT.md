@@ -80,6 +80,13 @@ server; `tests/setup.sh` prepares it once.
   `moz-icon:` images.** For a theme-aware toolbar icon, `setIcon` has to use
   packaged SVGs, picked by how bright the theme's text colour is. Canvas or
   data-URL icons are blocked.
+- **Thunderbird 153 shows `theme_icons` the wrong way round** (still so in
+  162): the toolkit now reads them by toolbar colour, but Thunderbird's toolbar
+  CSS still reads them by icon colour, so dark themes get the dark icon. The
+  manifest's `icons/clock.svg` picks its colour itself with
+  `prefers-color-scheme`, which Thunderbird sets from the theme.
+- **SVG icons can't use `context-fill`.** Thunderbird's own icons follow the
+  toolbar's text colour that way, but an add-on's draw in solid black.
 - **`compose.sendMessage` can resolve without a `headerMessageId` when SMTP
   fails.** Treat that as "not sent".
 - **Add-ons can only send through a compose window, and Thunderbird brings it

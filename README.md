@@ -177,7 +177,7 @@ background.js      saves and files drafts, keeps the schedule, sends at the righ
 shared/time.js     the Today / Tomorrow / Pick-date time rules, time parsing and formatting
 popup/             the Schedule popup
 options/           the Options page (who sends: Thunderbird or your server)
-icons/             toolbar clock icons (light/dark) and add-on icons (addon.svg is the source of the PNGs)
+icons/             toolbar clocks (clock.svg turns light or dark by itself; clock-light/-dark for themes with their own colours) and add-on icons (addon.svg is the source of the PNGs)
 server/            the server sender script, an example config and its setup guide
 tests/             automated tests (see tests/README.md)
 docs/              the screenshot above
