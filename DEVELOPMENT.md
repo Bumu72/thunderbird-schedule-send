@@ -90,6 +90,18 @@ server; `tests/setup.sh` prepares it once.
   called `nsIMsgSend.sendMessageFile` the way the Outbox does). 1.7.0 removed
   it: addons.thunderbird.net no longer accepts new Experiment APIs, and an
   Experiment gets full, unrestricted access to Thunderbird.
+- **Background sending (`messages.sendMessage`, Thunderbird 153+) can't
+  replace the compose window yet.** It sends without a window and keeps the
+  identity, Send Format, Bcc, receipts, priority, attachments, the copy in
+  Sent and the Outbox. But it has no security settings and never sets
+  `compFields.composeSecure`, so an identity that signs or encrypts by
+  default would send unsigned and unencrypted. Without an editor, pictures
+  in the body aren't turned into MIME parts: they go out as `data:`/`cid:`
+  links. And it can't set `References`/`In-Reply-To` (`customHeaders` only
+  takes `X-` headers), so a scheduled reply would start a new conversation.
+  Checked in December 2026 against Thunderbird 153 ESR, 160 and Daily
+  (`ext-messages.js`, `MessageSend.sys.mjs`, `MimeMessage.sys.mjs`).
+  Revisit if Thunderbird adds a way to send an existing draft as-is.
 - **`compose.beginNew(messageId)` opens the message as a new one** (its type
   is `"new"`, not `"draft"`) **and uses the default identity** unless
   `details.identityId` is given. Pass the identity when opening: switching it
