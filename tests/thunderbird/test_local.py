@@ -546,14 +546,6 @@ def main():
         broken = next(i["id"] for i in ids if i["email"] == "broken@example.com")
         t = rpc("newCompose", {"to": ["ivy@example.org"], "subject": "S11 fails", "body": "<p>S11</p>", "identityId": broken})
         rpc("schedule", t["tabId"], now() + 15000)
-        check("S11 marked as not sent", wait_until(lambda: (entry_for("S11 fails") or {}).get("status") == "failed", 150), entry_for("S11 fails"))
-        error = (entry_for("S11 fails") or {}).get("error", "")
-        check("S11 keeps a reason for the notification", bool(error), error)
-        check("S11's compose window stays open and is shown again, so you see Thunderbird's error and can send by hand",
-              wait_until(lambda: compose_windows("S11 fails") == 2 and window_state("S11 fails") == 3, 15),
-              (compose_windows("S11 fails"), window_state("S11 fails")))
-        check("S11 is still in Scheduled", "S11 fails" in subjects(scheduled_folder(rpc("folders"))))
-        check("S11 was not sent", not mails_with("S11 fails"))
 
         def read_error_messages():
             """Thunderbird's open alerts, dismissed the way a person would (OK)."""
@@ -571,7 +563,27 @@ def main():
             m.switch(main_window)
             return texts or None
 
-        alerts = wait_until(read_error_messages, 15) or []
+        # Thunderbird 140 reports the failed send at once. Thunderbird 153 only
+        # once its "Sending of the message failed" message is dismissed.
+        alerts = []
+
+        def failed_or_dismissed():
+            if (entry_for("S11 fails") or {}).get("status") == "failed":
+                return True
+            alerts.extend(read_error_messages() or [])
+            return None
+
+        wait_until(failed_or_dismissed, 150)
+        check("S11 marked as not sent", wait_until(lambda: (entry_for("S11 fails") or {}).get("status") == "failed", 60), entry_for("S11 fails"))
+        error = (entry_for("S11 fails") or {}).get("error", "")
+        check("S11 keeps a reason for the notification", bool(error), error)
+        check("S11's compose window stays open and is shown again, so you see Thunderbird's error and can send by hand",
+              wait_until(lambda: compose_windows("S11 fails") == 2 and window_state("S11 fails") == 3, 15),
+              (compose_windows("S11 fails"), window_state("S11 fails")))
+        check("S11 is still in Scheduled", "S11 fails" in subjects(scheduled_folder(rpc("folders"))))
+        check("S11 was not sent", not mails_with("S11 fails"))
+        if not alerts:
+            alerts = wait_until(read_error_messages, 15) or []
         check("Thunderbird's 'sending failed' message is there to read", any("Sending of the message failed" in a for a in alerts),
               [a[:160] for a in alerts])
 

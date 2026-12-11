@@ -117,7 +117,9 @@ Reply Reminder knows the sent email's ID beforehand.
 - **SVG icons can't use `context-fill`.** Thunderbird's own icons follow the
   toolbar's text colour that way, but an add-on's draw in solid black.
 - **`compose.sendMessage` can resolve without a `headerMessageId` when SMTP
-  fails.** Treat that as "not sent".
+  fails.** Treat that as "not sent". Thunderbird 140 resolves at once;
+  Thunderbird 153 only once its "Sending of the message failed" message is
+  closed, so until then the scheduled email stays "sending".
 - **Add-ons can only send through a compose window, and Thunderbird brings it
   to the front.** The add-on minimizes it the moment it opens
   (`windows.onCreated`) and again once `compose.beginNew` resolves. That works
