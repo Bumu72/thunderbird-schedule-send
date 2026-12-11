@@ -711,7 +711,8 @@ def icon_check(m, main_window, rpc):
             if m.js('return document.getElementById("msgSubject")?.value ?? null;') == "S9 icon":
                 break
         css = m.js("return getComputedStyle(document.querySelector('.webextension-action')).listStyleImage.slice(0, 120);")
-        check("default theme brings back the packaged icon", "clock-" in css, css)
+        # 1.7.2: the packaged icon is icons/clock.svg, which picks its own colour.
+        check("default theme brings back the packaged icon", "/icons/clock.svg" in css, css)
 
 
 if __name__ == "__main__":
