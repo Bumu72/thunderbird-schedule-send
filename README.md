@@ -114,6 +114,20 @@ them, and the identity you picked. A copy goes to Sent and the window closes.
 - Tip: to make the folder stand out, right-click **Scheduled** → **Properties**
   → **Icon Color**.
 
+### With Reply Reminder
+
+[Reply Reminder](https://github.com/Bumu72/thunderbird-reply-reminder) is a
+separate add-on that reminds you when nobody replies to an email. If you use
+both, a reminder you set while writing stays with the email when you schedule
+it, and starts when the email is sent, whether Thunderbird or your server
+sends it. Opening a scheduled email shows its reminder on the Remind button,
+where you can change it.
+
+For this, Schedule Send tells Reply Reminder when you schedule, open, re-file
+or cancel a scheduled email, and when Thunderbird sends one. The messages stay
+inside Thunderbird, and the two add-ons accept them only from each other.
+Without Reply Reminder, nothing changes.
+
 ## Sending while your computer is off
 
 Run [`server/schedule_send_server.py`](server/schedule_send_server.py) on an
@@ -166,7 +180,8 @@ If you share a changed version, give it its own add-on ID in `manifest.json`
 | `alarms`, `storage`, `notifications` | Run the timer, remember the schedule, and tell you what happened. |
 
 The add-on uses only Thunderbird's standard add-on APIs. It collects no data
-and talks to nothing except Thunderbird itself. The server script talks only to
+and talks to nothing except Thunderbird itself, and to the Reply Reminder
+add-on if that's installed. The server script talks only to
 your own mail provider.
 
 ## Files

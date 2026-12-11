@@ -97,7 +97,7 @@ def reset_mailbox():
     m.logout()
 
 
-def draft(subject, when, to="Alice <alice@example.org>", bcc="hidden@example.org", encrypted=False, folder="Drafts/Scheduled", cc="carol@example.org"):
+def draft(subject, when, to="Alice <alice@example.org>", bcc="hidden@example.org", encrypted=False, folder="Drafts/Scheduled", cc="carol@example.org", message_id=True):
     stamp = when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z") if when else None
     boundary = "------------b0undary"
     headers = [
@@ -108,7 +108,7 @@ def draft(subject, when, to="Alice <alice@example.org>", bcc="hidden@example.org
         "X-Account-Key: account1",
         "Fcc: imap://user%40example.com@127.0.0.1/Sent",
         "Date: Thu, 19 Nov 2026 08:00:00 +0100",
-        f"Message-ID: <{abs(hash((subject, str(when))))}@example.com>",
+        *([f"Message-ID: <{abs(hash((subject, str(when))))}@example.com>"] if message_id else []),
         "MIME-Version: 1.0",
         "User-Agent: Mozilla Thunderbird",
         "Content-Language: en-GB",
@@ -175,7 +175,7 @@ past, future = now - timedelta(minutes=2), now + timedelta(hours=3)
 
 print("1. due draft is sent exactly as written")
 fresh()
-draft("Grüße aus Berlin", past)
+scheduled_id = email.message_from_bytes(draft("Grüße aus Berlin", past))["Message-ID"]
 draft("Later", future)
 r = run()
 check("run ok", r.returncode == 0, r.stdout + r.stderr)
@@ -188,7 +188,7 @@ if received:
     leaked = [h for h in wire.keys() if h.lower().startswith(("x-mozilla", "x-identity", "x-account", "fcc", "x-schedule"))]
     check("no internal Thunderbird headers", not leaked, leaked)
     check("Date set at send time", wire["Date"] and "19 Nov 2026 08:00" not in wire["Date"], wire["Date"])
-    check("fresh Message-ID", wire["Message-ID"] and "@example.com" in wire["Message-ID"])
+    check("keeps the scheduled draft's Message-ID", wire["Message-ID"] == scheduled_id, (wire["Message-ID"], scheduled_id))
     check("subject intact", wire["Subject"] == "Grüße aus Berlin", wire["Subject"])
     body = wire.get_body(("html",)).get_content()
     check("body intact (UTF-8)", "schöne Grüße ✓" in body, body[:80])
@@ -197,6 +197,7 @@ if received:
     check("Thunderbird's User-Agent kept", wire["User-Agent"] == "Mozilla Thunderbird")
 sent = folder_subjects("Sent")
 check("copy saved in Sent (with Bcc visible to you)", len(sent) == 1 and sent[0]["Bcc"] == "hidden@example.org")
+check("…with the same Message-ID", len(sent) == 1 and sent[0]["Message-ID"] == scheduled_id, sent and sent[0]["Message-ID"])
 left = [m["Subject"] for m in folder_subjects("Drafts/Scheduled")]
 check("sent draft removed, future one kept", left == ["Later"], left)
 r = run()
@@ -304,7 +305,14 @@ check("check reports logins", "IMAP login OK" in r.stdout and "SMTP login OK" in
 run()
 check("draft outside Scheduled ignored", len(received) == 0)
 
-print("11. no Scheduled folder yet -> no error")
+print("11. a draft without a Message-ID gets a fresh one")
+fresh()
+draft("No ID", past, message_id=False)
+run()
+wire = email.message_from_bytes(received[0]["data"], policy=email.policy.default) if received else {}
+check("sent with a new Message-ID", len(received) == 1 and str(wire["Message-ID"]).endswith("@example.com>"), received and wire["Message-ID"])
+
+print("12. no Scheduled folder yet -> no error")
 fresh()
 m = imap(); m.delete("Drafts/Scheduled"); m.logout()
 r = run()

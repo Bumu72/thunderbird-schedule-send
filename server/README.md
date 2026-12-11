@@ -248,7 +248,13 @@ Reply-To and Bcc all work. Before sending, it only:
   them; the copy in Sent keeps the Bcc line for you),
 - removes Thunderbird's internal header lines (`X-Mozilla-*`, `X-Identity-Key`,
   `X-Account-Key`, `Fcc`) and the `X-Schedule-Send-At` line,
-- sets a fresh `Date` and `Message-ID`.
+- sets a fresh `Date`.
+
+It keeps the `Message-ID` the add-on gave the scheduled draft, so Thunderbird
+knows in advance which email went out: a "no reply" reminder set on it with the
+[Reply Reminder](https://github.com/Bumu72/thunderbird-reply-reminder) add-on
+then recognises the replies. (Versions before Schedule Send 1.8 set a fresh
+`Message-ID`.)
 
 ## Several mailboxes or several people
 

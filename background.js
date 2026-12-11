@@ -16,6 +16,10 @@
  *
  * Thunderbird has to be running for this to happen. If it was closed at the
  * scheduled time, overdue messages are sent shortly after the next start.
+ *
+ * If the Reply Reminder add-on is installed, it's told about each step, so a
+ * "remind me if no reply" set while writing stays with the scheduled email
+ * (see "Reply Reminder" below).
  */
 "use strict";
 /* global ScheduleTime */
@@ -128,6 +132,76 @@ function notify(title, message) {
     .create({ type: "basic", iconUrl: NOTIFY_ICON, title, message })
     .catch(e => console.warn("Schedule Send: notification failed", e));
 }
+
+// ---------------------------------------------------------------------------
+// Reply Reminder, a separate add-on, reminds you when nobody replies to an
+// email. So that a reminder set while writing stays with a scheduled email, it
+// is told when the email is scheduled, opened, filed back, sent or cancelled.
+// It answers within moments; without it these messages go nowhere and change
+// nothing. Only Reply Reminder may ask this add-on anything.
+
+const REPLY_REMINDER_ID = "{a97de7b7-1f6b-4f70-aeab-cb41b56e2d4b}";
+// Scheduling and sending never wait longer than this for Reply Reminder.
+const TELL_TIMEOUT_MS = 5 * 1000;
+
+/** Subject, recipients and identity of a scheduled copy, for Reply Reminder. */
+function emailFacts(message, identityId) {
+  return {
+    subject: message?.subject ?? "",
+    to: asList(message?.recipients),
+    cc: asList(message?.ccList),
+    bcc: asList(message?.bccList),
+    identityId: identityId ?? null,
+  };
+}
+
+/** The Message-IDs a scheduled email is known by. */
+const idsOfEntry = entry => [...new Set([entry?.headerMessageId, entry?.pendingHeaderId])].filter(Boolean);
+
+async function tellReplyReminder(message) {
+  let timer;
+  try {
+    return await Promise.race([
+      messenger.runtime.sendMessage(REPLY_REMINDER_ID, { v: 1, ...message }),
+      new Promise(resolve => {
+        timer = setTimeout(() => resolve(null), TELL_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (e) {
+    return null; // Reply Reminder isn't installed, or is turned off.
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Which of these Message-IDs are still scheduled here, and which are open for editing. */
+async function scheduleStatus(messageIds) {
+  const wanted = new Set(asList(messageIds).filter(id => typeof id === "string"));
+  const scheduled = [];
+  const open = [];
+  for (const entry of await loadEntries()) {
+    const own = idsOfEntry(entry).filter(id => wanted.has(id));
+    scheduled.push(...own);
+    if (entry.openTabId || entry.paused) {
+      open.push(...own);
+    }
+  }
+  return { ok: true, scheduled, open };
+}
+
+messenger.runtime.onMessageExternal.addListener((message, sender) => {
+  if (sender?.id !== REPLY_REMINDER_ID) {
+    return undefined;
+  }
+  switch (message?.type) {
+    case "hello":
+      return Promise.resolve({ ok: true, version: messenger.runtime.getManifest().version });
+    case "status":
+      return scheduleStatus(message.messageIds);
+    default:
+      return undefined;
+  }
+});
 
 function subjectOf(entry) {
   return entry.subject ? `"${entry.subject}"` : "Your message";
@@ -432,6 +506,18 @@ async function scheduleTab(tabId, sendAt) {
       await saveEntries(list);
     });
 
+    // Before the window closes: Reply Reminder keeps the reminder set in it
+    // for when the email goes out.
+    await tellReplyReminder({
+      type: "scheduled",
+      tabId,
+      messageId: entry.headerMessageId,
+      replaces: idsOfEntry(previous).filter(id => id !== entry.headerMessageId),
+      sendAt,
+      sender: entry.sender,
+      email: emailFacts(filed, entry.identityId),
+    });
+
     const tab = await messenger.tabs.get(tabId);
     justScheduled.set(tabId, filed.headerMessageId);
     await messenger.windows.remove(tab.windowId);
@@ -516,6 +602,17 @@ async function trackOpenedCompose(tabId) {
     }
   });
   const entry = (await loadEntries()).find(e => e.openTabId === tabId);
+  if (entry) {
+    // Reply Reminder shows the reminder kept with this email on its Remind button.
+    await tellReplyReminder({
+      type: "opened",
+      tabId,
+      messageIds: idsOfEntry(entry),
+      sendAt: entry.sendAt,
+      sender: entry.sender,
+      email: emailFacts(related, entry.identityId),
+    });
+  }
   if (entry?.sender === "server" && !entry.paused) {
     await pauseOnServer(entry);
   }
@@ -632,6 +729,13 @@ async function refile(entry) {
     headerMessageId: filed.headerMessageId,
     pendingHeaderId: undefined,
     subject: filed.subject || entry.subject,
+  });
+  await tellReplyReminder({
+    type: "refiled",
+    messageIds: idsOfEntry(entry),
+    messageId: filed.headerMessageId,
+    sendAt: entry.sendAt,
+    email: emailFacts(filed, entry.identityId),
   });
 }
 
@@ -862,6 +966,7 @@ async function sendEntry(entry) {
   if (!copy) {
     // Moved out of its folder or deleted: that cancels it.
     await takeEntry(e => e.id === entry.id);
+    await tellReplyReminder({ type: "cancelled", messageIds: idsOfEntry(entry) });
     notify("Scheduled email not sent", `${subjectOf(entry)} was moved out of ${waitsIn(entry)} or deleted, so it wasn't sent.`);
     return;
   }
@@ -891,6 +996,9 @@ async function sendEntry(entry) {
     }
     await minimize(tab.windowId);
     await updateEntry(entry.id, { composeTabId: tab.id });
+    // Reply Reminder: this window is ours, so the reminder set when the email
+    // was scheduled applies to it, not "Remind on for every new email".
+    await tellReplyReminder({ type: "sending", tabId: tab.id, messageIds: idsOfEntry(entry) });
 
     // Default mode: sends now if online, otherwise queues it in the Outbox.
     const showIfStuck = setTimeout(() => {
@@ -1037,8 +1145,8 @@ async function popupContext(tabId) {
     const waiting = e.status === "scheduled" || e.status === "failed";
     if (waiting && settled && !e.openTabId && !e.pendingHeaderId && e.id !== current?.id) {
       const copy = await findScheduled(e).catch(() => undefined);
-      if (copy === null) {
-        await takeEntry(x => x.id === e.id && x.status === e.status);
+      if (copy === null && (await takeEntry(x => x.id === e.id && x.status === e.status))) {
+        await tellReplyReminder({ type: "cancelled", messageIds: idsOfEntry(e) });
       }
     }
   }

@@ -9,7 +9,7 @@ Run it every minute from cron. Each run, for every configured account:
      add-on writes that header when "My server" sends your scheduled emails),
   3. sends each one through the account's SMTP server, exactly as written
      (Bcc recipients get it but aren't shown, internal Thunderbird headers are
-     removed, Date and Message-ID are set at send time),
+     removed, Date is set at send time, the draft's Message-ID is kept),
   4. saves a copy in Sent and deletes the draft.
 
 Safety:
@@ -308,9 +308,16 @@ def build_outgoing(raw, tz):
         raise PermanentError("the draft has no recipients")
 
     now = datetime.now(tz)
+    # Keep the Message-ID the add-on gave the scheduled draft: Thunderbird then
+    # knows in advance which email went out, so a reminder set on it (with the
+    # Reply Reminder add-on) recognises the replies. A draft without a usable
+    # one gets a new one.
+    msgid = field_value(fields, "Message-ID") or ""
+    if not re.fullmatch(r"<[^<>\s@]+@[^<>\s@]+>", msgid):
+        msgid = f"<{uuid.uuid4()}@{sender.split('@', 1)[1]}>"
     new = [
         f"Date: {format_datetime(now.replace(microsecond=0))}",
-        f"Message-ID: <{uuid.uuid4()}@{sender.split('@', 1)[1]}>",
+        f"Message-ID: {msgid}",
     ]
     kept = [
         text
