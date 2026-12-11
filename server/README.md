@@ -360,8 +360,10 @@ current release is worth considering at some point.
 
 ## Updating the script
 
-Run step 4 again. Nothing else changes: your settings, cron line and records
-stay as they are.
+Run step 4 again, then step 6 to check the logins. Nothing else changes: your
+settings, cron line and records stay as they are. If the script isn't in
+`/opt/schedule-send`, the cron line shows where it is:
+`crontab -u schedulesend -l`.
 
 ## Uninstalling
 
