@@ -29,6 +29,9 @@ issues:
 npx @thunderbirdops/webext-linter dist/schedule-send-<version>.xpi
 ```
 
+The steps for a release, and the texts for the add-on site, are in
+[docs/publishing.md](docs/publishing.md).
+
 The server script runs without installation:
 
 ```bash

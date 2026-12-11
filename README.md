@@ -195,7 +195,7 @@ options/           the Options page (who sends: Thunderbird or your server)
 icons/             toolbar clocks (clock.svg turns light or dark by itself; clock-light/-dark for themes with their own colours) and add-on icons (addon.svg is the source of the PNGs)
 server/            the server sender script, an example config and its setup guide
 tests/             automated tests (see tests/README.md)
-docs/              the screenshot above
+docs/              screenshots, and how to publish a version (publishing.md)
 build.sh           builds dist/schedule-send-<version>.xpi
 DEVELOPMENT.md     how it works inside, and Thunderbird quirks worth knowing
 ```
