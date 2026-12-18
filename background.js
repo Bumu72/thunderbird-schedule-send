@@ -17,9 +17,9 @@
  * Thunderbird has to be running for this to happen. If it was closed at the
  * scheduled time, overdue messages are sent shortly after the next start.
  *
- * If the Reply Reminder add-on is installed, it's told about each step, so a
+ * If the Email Reminder add-on is installed, it's told about each step, so a
  * "remind me if no reply" set while writing stays with the scheduled email
- * (see "Reply Reminder" below).
+ * (see "Email Reminder" below).
  */
 "use strict";
 /* global ScheduleTime */
@@ -134,17 +134,17 @@ function notify(title, message) {
 }
 
 // ---------------------------------------------------------------------------
-// Reply Reminder, a separate add-on, reminds you when nobody replies to an
+// Email Reminder, a separate add-on, reminds you when nobody replies to an
 // email. So that a reminder set while writing stays with a scheduled email, it
 // is told when the email is scheduled, opened, filed back, sent or cancelled.
 // It answers within moments; without it these messages go nowhere and change
-// nothing. Only Reply Reminder may ask this add-on anything.
+// nothing. Only Email Reminder may ask this add-on anything.
 
 const REPLY_REMINDER_ID = "{a97de7b7-1f6b-4f70-aeab-cb41b56e2d4b}";
-// Scheduling and sending never wait longer than this for Reply Reminder.
+// Scheduling and sending never wait longer than this for Email Reminder.
 const TELL_TIMEOUT_MS = 5 * 1000;
 
-/** Subject, recipients and identity of a scheduled copy, for Reply Reminder. */
+/** Subject, recipients and identity of a scheduled copy, for Email Reminder. */
 function emailFacts(message, identityId) {
   return {
     subject: message?.subject ?? "",
@@ -168,7 +168,7 @@ async function tellReplyReminder(message) {
       }),
     ]);
   } catch (e) {
-    return null; // Reply Reminder isn't installed, or is turned off.
+    return null; // Email Reminder isn't installed, or is turned off.
   } finally {
     clearTimeout(timer);
   }
@@ -506,7 +506,7 @@ async function scheduleTab(tabId, sendAt) {
       await saveEntries(list);
     });
 
-    // Before the window closes: Reply Reminder keeps the reminder set in it
+    // Before the window closes: Email Reminder keeps the reminder set in it
     // for when the email goes out.
     await tellReplyReminder({
       type: "scheduled",
@@ -603,7 +603,7 @@ async function trackOpenedCompose(tabId) {
   });
   const entry = (await loadEntries()).find(e => e.openTabId === tabId);
   if (entry) {
-    // Reply Reminder shows the reminder kept with this email on its Remind button.
+    // Email Reminder shows the reminder kept with this email on its Remind button.
     await tellReplyReminder({
       type: "opened",
       tabId,
@@ -996,7 +996,7 @@ async function sendEntry(entry) {
     }
     await minimize(tab.windowId);
     await updateEntry(entry.id, { composeTabId: tab.id });
-    // Reply Reminder: this window is ours, so the reminder set when the email
+    // Email Reminder: this window is ours, so the reminder set when the email
     // was scheduled applies to it, not "Remind on for every new email".
     await tellReplyReminder({ type: "sending", tabId: tab.id, messageIds: idsOfEntry(entry) });
 

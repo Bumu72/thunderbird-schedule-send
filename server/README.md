@@ -252,7 +252,7 @@ Reply-To and Bcc all work. Before sending, it only:
 
 It keeps the `Message-ID` the add-on gave the scheduled draft, so Thunderbird
 knows in advance which email went out: a "no reply" reminder set on it with the
-[Reply Reminder](https://github.com/Bumu72/thunderbird-reply-reminder) add-on
+[Email Reminder](https://github.com/Bumu72/thunderbird-reply-reminder) add-on
 then recognises the replies. (Versions before Schedule Send 1.8 set a fresh
 `Message-ID`.)
 

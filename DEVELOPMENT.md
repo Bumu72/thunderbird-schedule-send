@@ -69,11 +69,11 @@ server; `tests/setup.sh` prepares it once.
    email is open for editing, it's moved out of Scheduled, so the server can't
    send a half-edited version.
 
-## Working with Reply Reminder
+## Working with Email Reminder
 
-[Reply Reminder](https://github.com/Bumu72/thunderbird-reply-reminder) keeps a
+[Email Reminder](https://github.com/Bumu72/thunderbird-reply-reminder) keeps a
 "remind me if no reply" with a scheduled email. Schedule Send tells it what
-happens, with `runtime.sendMessage` to Reply Reminder's add-on ID
+happens, with `runtime.sendMessage` to Email Reminder's add-on ID
 (`{a97de7b7-1f6b-4f70-aeab-cb41b56e2d4b}`); Message-IDs are without `< >`, and
 `email` is `{ subject, to, cc, bcc, identityId }` of the scheduled copy:
 
@@ -86,17 +86,17 @@ happens, with `runtime.sendMessage` to Reply Reminder's add-on ID
 | `cancelled` `{ messageIds }` | A schedule was dropped because its email was moved out of Scheduled or deleted. |
 
 Every message carries `v: 1`. `scheduled` and `sending` wait for the answer,
-at most 5 seconds, so Reply Reminder knows the window before it closes or
-sends. If Reply Reminder isn't installed, `sendMessage` fails at once and
+at most 5 seconds, so Email Reminder knows the window before it closes or
+sends. If Email Reminder isn't installed, `sendMessage` fails at once and
 nothing else changes.
 
-Schedule Send answers two questions, only from Reply Reminder's ID
+Schedule Send answers two questions, only from Email Reminder's ID
 (`runtime.onMessageExternal`): `hello` (`{ ok, version }`, for its settings
 page) and `status` `{ messageIds }`, which of those are still scheduled here
 and which are open for editing.
 
 The server script keeps the scheduled draft's Message-ID when it sends, so
-Reply Reminder knows the sent email's ID beforehand.
+Email Reminder knows the sent email's ID beforehand.
 
 ## Thunderbird quirks worth knowing
 

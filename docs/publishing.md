@@ -52,8 +52,8 @@ WHO SENDS IT
 Choose in Add-ons and Themes › Schedule Send › Options.
 
 WITH REPLY REMINDER
-Reply Reminder is a companion add-on that reminds you when nobody replies to an email: https://github.com/Bumu72/thunderbird-reply-reminder
-If you use both, a reminder you set while writing stays with the email when you schedule it, and starts when the email goes out. For this, Schedule Send tells Reply Reminder about your scheduled emails. These messages stay inside Thunderbird, and the two add-ons accept them only from each other. Without Reply Reminder nothing changes.
+Email Reminder is a companion add-on that reminds you about emails, for example when nobody replies to one you sent: https://github.com/Bumu72/thunderbird-reply-reminder
+If you use both, a reminder you set while writing stays with the email when you schedule it, and starts when the email goes out. For this, Schedule Send tells Email Reminder about your scheduled emails. These messages stay inside Thunderbird, and the two add-ons accept them only from each other. Without Email Reminder nothing changes.
 
 PRIVACY
 Schedule Send collects no data and makes no network requests of its own. Your scheduled emails stay in your own mailbox. The optional server script talks only to your own mail provider.
@@ -89,7 +89,7 @@ Schedule Send uses only Thunderbird's built-in WebExtension APIs, no Experiment.
 
 Files not reached from manifest.json: icons/clock-light.svg and icons/clock-dark.svg are set at run time with composeAction.setIcon (background.js, syncIconWithTheme), for themes that bring their own toolbar colours.
 
-Messages to another add-on: background.js tells the companion add-on Reply Reminder ({a97de7b7-1f6b-4f70-aeab-cb41b56e2d4b}) with runtime.sendMessage when an email is scheduled, opened, filed again, sent or cancelled, and answers its "hello" and "status" questions in runtime.onMessageExternal, which ignores every other sender. The messages carry the scheduled email's subject, recipients, identity id, Message-IDs and send time, and stay inside Thunderbird. Without Reply Reminder, sendMessage fails at once and is ignored.
+Messages to another add-on: background.js tells the companion add-on Email Reminder ({a97de7b7-1f6b-4f70-aeab-cb41b56e2d4b}) with runtime.sendMessage when an email is scheduled, opened, filed again, sent or cancelled, and answers its "hello" and "status" questions in runtime.onMessageExternal, which ignores every other sender. The messages carry the scheduled email's subject, recipients, identity id, Message-IDs and send time, and stay inside Thunderbird. Without Email Reminder, sendMessage fails at once and is ignored.
 
 The add-on makes no network requests. The optional server script (server/ in the repository) is not part of the package: it runs on the user's own server.
 
@@ -101,7 +101,7 @@ To test: write an email, click Schedule › Pick date & time, pick a time 2 minu
 ### For the add-on site (1.8.0)
 
 ```
-• Works with Reply Reminder, a companion add-on: a reminder you set while writing stays with the email when you schedule it.
+• Works with Email Reminder, a companion add-on: a reminder you set while writing stays with the email when you schedule it.
 • The server script keeps the scheduled email's Message-ID.
 ```
 
@@ -110,7 +110,7 @@ To test: write an email, click Schedule › Pick date & time, pick a time 2 minu
 ```markdown
 Changes since 1.6.1:
 
-- **1.8.0:** works with [Reply Reminder](https://github.com/Bumu72/thunderbird-reply-reminder), a companion add-on that reminds you when nobody replies: a reminder you set while writing stays with the email when you schedule it, and starts when the email goes out. Without Reply Reminder nothing changes. The server script now keeps the scheduled email's Message-ID, so Reply Reminder recognises replies to emails your server sends straight away. Updating it is optional: run step 4 of the [server guide](https://github.com/Bumu72/thunderbird-schedule-send/blob/main/server/README.md) again, then step 6.
+- **1.8.0:** works with [Email Reminder](https://github.com/Bumu72/thunderbird-reply-reminder), a companion add-on that reminds you when nobody replies: a reminder you set while writing stays with the email when you schedule it, and starts when the email goes out. Without Email Reminder nothing changes. The server script now keeps the scheduled email's Message-ID, so Email Reminder recognises replies to emails your server sends straight away. Updating it is optional: run step 4 of the [server guide](https://github.com/Bumu72/thunderbird-schedule-send/blob/main/server/README.md) again, then step 6.
 - **1.7.2:** the Schedule button's clock suits every theme in Thunderbird 153. With the Dark theme, or the default theme in dark mode, it showed a dark clock on a dark toolbar.
 - **1.7.1:** accounts whose Drafts folder can't have subfolders, such as Proton Mail Bridge, work with "My server" selected: Thunderbird sends their scheduled emails itself, from Drafts.
 - **1.7.0:** no Experiment API anymore, so Thunderbird no longer warns about "full, unrestricted access". A due email is sent from a minimized compose window, so Thunderbird applies the Send Format, Bcc, signing and encryption itself. New Thunderbird versions don't need a new release.

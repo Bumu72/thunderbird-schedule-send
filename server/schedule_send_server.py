@@ -310,7 +310,7 @@ def build_outgoing(raw, tz):
     now = datetime.now(tz)
     # Keep the Message-ID the add-on gave the scheduled draft: Thunderbird then
     # knows in advance which email went out, so a reminder set on it (with the
-    # Reply Reminder add-on) recognises the replies. A draft without a usable
+    # Email Reminder add-on) recognises the replies. A draft without a usable
     # one gets a new one.
     msgid = field_value(fields, "Message-ID") or ""
     if not re.fullmatch(r"<[^<>\s@]+@[^<>\s@]+>", msgid):
